@@ -77,7 +77,7 @@ function renderGroupDrawer(payload, currentVendor) {
 		members.forEach((m) => {
 			const isPrimary = m.IS_PRIMARY === "Y";
 			const roleHtml = isPrimary
-				? '<span class="badge badge-sm badge-primary font-mono font-bold">★ PRIMARY</span>'
+				? '<span class="badge badge-sm badge-primary font-mono font-bold text-nowrap">★ PRIMARY</span>'
 				: '<span class="badge badge-sm badge-ghost font-mono">SIBLING</span>';
 			$tbody.append(`
 				<tr class="hover:bg-base-200/60">

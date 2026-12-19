@@ -1,4 +1,4 @@
-﻿<!-- Section 4: General Information Vendor Data Table -->
+<!-- Section 4: General Information Vendor Data Table -->
 <div class="bg-base-100 shadow-sm overflow-hidden border border-base-300">
     <!-- Table Header Status Bar -->
     <div

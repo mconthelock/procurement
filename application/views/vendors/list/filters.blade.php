@@ -1,4 +1,4 @@
-﻿<!-- Section 3: Group Tabs & Precision Filter Strip (Indirect & Subcontractor Only) -->
+<!-- Section 3: Group Tabs & Precision Filter Strip (Indirect & Subcontractor Only) -->
 <div class="bg-base-100 border border-base-300 flex flex-col shadow-sm">
     <!-- Group Navigation Tabs -->
     <div class="flex items-center border-b border-base-200 overflow-x-auto px-space-md pt-2 gap-1" id="vendorListTabs">

@@ -4,7 +4,6 @@
     <main class="w-full min-h-screen mx-auto flex flex-col gap-space-md">
         <input type="hidden" id="vnd-id" value="{{ $id }}">
         <input type="hidden" id="app-env" value="{{ $_ENV['APP_ENV'] }}">
-
         @include('layouts/breadcrumb')
         @include('vendors/detail/header')
         @include('vendors/detail/summary')

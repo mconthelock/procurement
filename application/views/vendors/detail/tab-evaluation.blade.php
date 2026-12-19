@@ -1,4 +1,4 @@
-﻿<!-- Tab 4: Vendor Evaluation & Compliance (PUR-EVA) (Read-Only) -->
+<!-- Tab 4: Vendor Evaluation & Compliance (PUR-EVA) (Read-Only) -->
 <div id="tab-evaluation" role="tabpanel"
     class="vendor-detail-panel tab-content hidden! p-space-lg space-y-space-lg bg-base-100">
 
@@ -10,7 +10,7 @@
                 <div class="flex items-center gap-2">
                     <span class="w-1.5 h-4 bg-primary"></span>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                        Latest Evaluation Judgement (เธเธฅเธเธฒเธฃเธเธฃเธฐเน€เธกเธดเธเธฅเนเธฒเธชเธธเธ”)
+                        Latest Evaluation Judgement (ผลการประเมินล่าสุด)
                     </h2>
                 </div>
                 <span id="eva-form-badge" class="badge badge-sm badge-primary font-mono font-bold">EVA: -</span>
@@ -83,7 +83,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-primary"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    Evaluation Score Breakdown (เธเธฐเนเธเธเธเธฃเธฐเน€เธกเธดเธเธฃเธฒเธขเธซเธฑเธงเธเนเธญ)
+                    Evaluation Score Breakdown (คะแนนประเมินรายหัวข้อ)
                 </h2>
             </div>
             <span class="font-mono text-xs text-mute uppercase">Max 25 pts / Topic</span>

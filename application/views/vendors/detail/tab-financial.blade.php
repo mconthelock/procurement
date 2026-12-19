@@ -1,4 +1,4 @@
-﻿<!-- Tab 2: Financial, Accounting & ERP (AS400) Controls (Read-Only) -->
+<!-- Tab 2: Financial, Accounting & ERP (AS400) Controls (Read-Only) -->
 <div id="tab-financial" role="tabpanel"
     class="vendor-detail-panel tab-content hidden! p-space-lg space-y-space-lg bg-base-100">
 
@@ -8,7 +8,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-primary"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    Settlement &amp; Currency Controls (เน€เธเธทเนเธญเธเนเธเธเธฒเธฃเธเธณเธฃเธฐเน€เธเธดเธเนเธฅเธฐเธชเธเธธเธฅเน€เธเธดเธ)
+                    Settlement &amp; Currency Controls (เงื่อนไขการชำระเงินและสกุลเงิน)
                 </h2>
             </div>
             <span class="font-mono text-xs text-mute uppercase">AP / AS400 Master</span>
@@ -92,7 +92,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-secondary"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    Bank Account Details (เธเนเธญเธกเธนเธฅเธเธฑเธเธเธตเธเธเธฒเธเธฒเธฃ)
+                    Bank Account Details (ข้อมูลบัญชีธนาคาร)
                 </h2>
             </div>
             <span class="font-mono text-xs text-mute uppercase">Remittance</span>
@@ -132,7 +132,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-primary"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    AS400 / Accounting Technical Parameters (เธเนเธญเธกเธนเธฅเธเธงเธเธเธธเธกเธ—เธฒเธเธเธฑเธเธเธต)
+                    AS400 / Accounting Technical Parameters (ข้อมูลควบคุมทางบัญชี)
                 </h2>
             </div>
             <span class="font-mono text-xs text-mute uppercase">Payment Type Removed Per FIN</span>
@@ -220,7 +220,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-accent"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    Vendor Codes &amp; Settlement Terms (เธฃเธซเธฑเธชเธเธนเนเธเนเธฒเนเธฅเธฐเธชเธเธธเธฅเน€เธเธดเธเธ—เธตเนเธเธนเธเธญเธขเธนเน)
+                    Vendor Codes &amp; Settlement Terms (รหัสคู่ค้าและสกุลเงินที่ผูกอยู่)
                 </h2>
             </div>
             <span class="font-mono text-xs text-mute uppercase">Multi-Currency Mapping</span>

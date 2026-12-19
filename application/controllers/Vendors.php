@@ -21,7 +21,7 @@ class Vendors extends MY_Controller {
         $this->breadcrumb->add('Vendor Detail');
         $this->views('vendors/detail', [
             'id' => $id,
-            'title' => 'nav-vendors'
+            'title' => 'nav-vnd-list'
         ]);
     }
 

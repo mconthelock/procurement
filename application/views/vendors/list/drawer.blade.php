@@ -1,4 +1,4 @@
-﻿<!-- Slide-Over General Information Drawer (Read-Only for General Users) -->
+<!-- Slide-Over General Information Drawer (Read-Only for General Users) -->
 <div id="vendorGeneralDrawer" class="hidden fixed inset-0 z-[2000] flex justify-end" role="dialog" aria-modal="true"
     aria-labelledby="generalDrawerTitle">
     <!-- Backdrop -->
@@ -20,7 +20,7 @@
                         Vendor General Information
                     </h2>
                     <p class="text-xs text-white/75">
-                        Read-only general profile โ€ข Commercial contact &amp; registered address
+                        Read-only general profile • Commercial contact &amp; registered address
                     </p>
                 </div>
             </div>
@@ -39,7 +39,7 @@
                     <div class="flex items-center gap-2">
                         <span class="w-1.5 h-4 bg-primary"></span>
                         <h3 class="text-sm font-bold uppercase tracking-wider text-primary">
-                            General Information (เธเนเธญเธกเธนเธฅเธ—เธฑเนเธงเนเธ)
+                            General Information (ข้อมูลทั่วไป)
                         </h3>
                     </div>
                     <span class="font-mono text-xs text-mute">PUBLIC PROFILE</span>
@@ -74,7 +74,7 @@
                     <div class="flex items-center gap-2">
                         <span class="w-1.5 h-4 bg-secondary"></span>
                         <h3 class="text-sm font-bold uppercase tracking-wider text-primary">
-                            Contact Information (เธเนเธญเธกเธนเธฅเธเธนเนเธ•เธดเธ”เธ•เนเธญ)
+                            Contact Information (ข้อมูลผู้ติดต่อ)
                         </h3>
                     </div>
                 </div>
@@ -100,7 +100,7 @@
                     <div class="flex items-center gap-2">
                         <span class="w-1.5 h-4 bg-primary"></span>
                         <h3 class="text-sm font-bold uppercase tracking-wider text-primary">
-                            Location &amp; Address (เธ—เธตเนเธญเธขเธนเนเธเธนเนเธเธฒเธข)
+                            Location &amp; Address (ที่อยู่ผู้ขาย)
                         </h3>
                     </div>
                 </div>
@@ -132,7 +132,7 @@
         <!-- Sticky Footer -->
         <div
             class="px-space-lg py-space-md bg-base-200 border-t border-base-300 flex items-center justify-between gap-space-sm shrink-0">
-            <span class="text-xs font-mono text-mute">AMEC Vendor List โ€ข General Info Only</span>
+            <span class="text-xs font-mono text-mute">AMEC Vendor List • General Info Only</span>
             <button type="button" id="closeGeneralDrawerFooterBtn" class="btn btn-sm btn-primary">
                 Close
             </button>

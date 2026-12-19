@@ -1,4 +1,4 @@
-﻿<!-- Tab 3: E-SCM Portal Contacts (Read-Only) -->
+<!-- Tab 3: E-SCM Portal Contacts (Read-Only) -->
 <div id="tab-scm" role="tabpanel"
     class="vendor-detail-panel tab-content hidden! p-space-lg space-y-space-md bg-base-100">
 
@@ -27,7 +27,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-primary"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    E-SCM Portal Contact Persons &amp; Accounts (เธฃเธฒเธขเธเธทเนเธญเธเธนเนเนเธเนเธเธฒเธเธฃเธฐเธเธ E-SCM)
+                    E-SCM Portal Contact Persons &amp; Accounts (รายชื่อผู้ใช้งานระบบ E-SCM)
                 </h2>
             </div>
             <div class="flex items-center gap-2">

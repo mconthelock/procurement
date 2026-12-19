@@ -1,4 +1,4 @@
-﻿<!-- Section 2: Vendor Metadata & Monitoring KPI Ribbon (4-Tile Architectural Grid) -->
+<!-- Section 2: Vendor Metadata & Monitoring KPI Ribbon (4-Tile Architectural Grid) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
     <!-- Tile 1: Vendor Code & 5-Digit Classification -->
     <div id="box-VND_CODE"
@@ -87,7 +87,7 @@
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">
             <span>Approval Flow</span>
-            <span class="font-mono text-primary font-semibold">Buyer โ’ SEM โ’ DEM</span>
+            <span class="font-mono text-primary font-semibold">Buyer → SEM → DEM</span>
         </div>
     </div>
 </div>

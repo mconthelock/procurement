@@ -13,13 +13,13 @@
             $statusData = $ci->breadcrumb->getStatus();
         }
     }
-    $showStatus = isset($statusData['show']) ? $statusData['show'] : true;
+    $showStatus = isset($statusData['show']) ? $statusData['show'] : false;
 @endphp
 
 @if (!empty($crumbs))
     <div class="w-full py-3 pl-2">
-        <div class="max-w-container-content mx-auto flex flex-wrap items-center justify-between gap-y-2">
-            <nav aria-label="Breadcrumb" class="breadcrumbs p-0   text-secondary">
+        <div class="flex flex-wrap items-center justify-between">
+            <nav aria-label="Breadcrumb" class="breadcrumbs p-0 text-secondary overflow-x-visible">
                 <ul>
                     @foreach ($crumbs as $index => $crumb)
                         @php
@@ -47,7 +47,7 @@
                 </ul>
             </nav>
 
-            @if ($showStatus)
+            {{-- @if ($showStatus)
                 <div class="hidden sm:flex items-center gap-3 font-mono text-xs">
                     <span
                         class="inline-block w-2 h-2 rounded-full {{ $statusData['dot_class'] ?? 'bg-success' }}"></span>
@@ -57,7 +57,7 @@
                         <span>{{ $statusData['code'] }}</span>
                     @endif
                 </div>
-            @endif
+            @endif --}}
         </div>
     </div>
 @endif

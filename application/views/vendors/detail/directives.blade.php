@@ -1,4 +1,4 @@
-﻿<!-- Section 5: Corporate Operational Directives Banner -->
+<!-- Section 5: Corporate Operational Directives Banner -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-xs">
     <div class="bg-white p-space-md border-l-4 border-error shadow-sm flex items-start gap-space-sm">
         <span class="material-symbols-outlined text-accent text-[22px] shrink-0 mt-0.5">edit_document</span>
@@ -8,7 +8,7 @@
             </h2>
             <p class="text-sm text-mute mt-1 leading-relaxed">
                 Direct edits on this master registry are prohibited. All Add, Update, or Delete requests must be submitted
-                via Cover Sheet Form (PUR-VMM) through In-charge โ’ SEM โ’ DEM/DDEM approval.
+                via Cover Sheet Form (PUR-VMM) through In-charge → SEM → DEM/DDEM approval.
             </p>
         </div>
     </div>

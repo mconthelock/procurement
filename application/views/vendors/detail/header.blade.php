@@ -3,7 +3,7 @@
     <div
         class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-space-md p-space-lg border-b border-base-200">
         <div class="space-y-space-xs max-w-4xl min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
                 <span class="badge badge-sm badge-primary font-mono uppercase tracking-wider font-bold">
                     AMEC-PRO-VMM
                 </span>
@@ -14,16 +14,14 @@
                     class="badge badge-sm badge-outline border-primary text-primary font-mono font-bold uppercase">
                     -
                 </span>
-                <span id="view-VND_CLASS_BADGE"
-                    class="badge badge-sm badge-secondary font-mono font-bold uppercase">
+                <span id="view-VND_CLASS_BADGE" class="badge badge-sm badge-secondary font-mono font-bold uppercase">
                     CLASS: -
                 </span>
                 <span id="view-VND_ORIGIN_BADGE"
                     class="badge badge-sm badge-outline border-info text-info font-mono font-bold uppercase">
                     ORIGIN: -
                 </span>
-                <span id="view-V1099_BADGE"
-                    class="badge badge-sm badge-ghost font-mono uppercase text-secondary">
+                <span id="view-V1099_BADGE" class="badge badge-sm badge-ghost font-mono uppercase text-secondary">
                     1099: -
                 </span>
                 <a id="link-ref-eva" href="#"
@@ -37,7 +35,7 @@
                 </span>
             </div>
 
-            <h1 class="text-2xl lg:text-3xl font-bold tracking-tight text-primary break-words">
+            <h1 class="text-2xl lg:text-3xl font-bold tracking-tight text-primary wrap-break-word">
                 <span id="header-VND_CODE" class="font-mono">{{ $id ?: '-' }}</span>
                 <span class="text-base-300 font-normal mx-1">—</span>
                 <span id="header-VND_NAME">Loading Vendor Profile...</span>
@@ -117,7 +115,8 @@
                     Vendor Restricted / Hold Status
                 </span>
                 <p id="hold-vendor-reason" class="text-secondary mt-0.5">
-                    This vendor is flagged as Hold or DO NOT USE. Verify compliance status before issuing any Purchase Orders.
+                    This vendor is flagged as Hold or DO NOT USE. Verify compliance status before issuing any Purchase
+                    Orders.
                 </p>
             </div>
         </div>

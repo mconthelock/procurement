@@ -1,4 +1,4 @@
-﻿<!-- Section 1: Standard Page Header Component -->
+<!-- Section 1: Standard Page Header Component -->
 <div
     class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-space-md bg-base-100 p-space-lg shadow-sm border-b border-base-300">
     <div class="space-y-space-xs max-w-3xl">
@@ -14,7 +14,7 @@
             Vendor Users Management
         </h1>
         <p class="text-sm text-mute leading-relaxed">
-            เธเธฑเธ”เธเธฒเธฃเธเธฑเธเธเธตเธเธนเนเนเธเนเธเธฒเธเธเธนเนเธเนเธฒ โ€ข Provision supplier portal accounts, assign role-based permissions, monitor
+            จัดการบัญชีผู้ใช้งานคู่ค้า • Provision supplier portal accounts, assign role-based permissions, monitor
             login activity, and enforce Mitsubishi Electric EDI access compliance.
         </p>
     </div>

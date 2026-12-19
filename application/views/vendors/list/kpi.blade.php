@@ -1,4 +1,4 @@
-﻿<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
+<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
     <!-- KPI 1: Total Available Vendors -->
     <div class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-primary">

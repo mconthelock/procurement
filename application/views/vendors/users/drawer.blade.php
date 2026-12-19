@@ -1,4 +1,4 @@
-﻿<!-- Slide-Over Detail Drawer: Vendor User Inspection Pane -->
+<!-- Slide-Over Detail Drawer: Vendor User Inspection Pane -->
 <div class="fixed inset-0 z-[2000] hidden" id="vendorUserDrawer">
     <div class="absolute inset-0 bg-primary/70 js-close-user-drawer"></div>
     <div
@@ -14,7 +14,7 @@
                             id="drawer-user-status">ACTIVE</span>
                     </div>
                     <div class="text-xs text-white/75 mt-0.5" id="drawer-user-subtitle">
-                        Vendor Portal Account โ€ข Mitsubishi Elevator Asia Co., Ltd. (AMEC)
+                        Vendor Portal Account • Mitsubishi Elevator Asia Co., Ltd. (AMEC)
                     </div>
                 </div>
             </div>

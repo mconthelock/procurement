@@ -1,4 +1,4 @@
-﻿<!-- Tab 6: Change History & Audit Monitoring (Core Monitoring Tab) -->
+<!-- Tab 6: Change History & Audit Monitoring (Core Monitoring Tab) -->
 <div id="tab-history" role="tabpanel"
     class="vendor-detail-panel tab-content hidden! p-space-lg space-y-space-md bg-base-100">
 
@@ -24,9 +24,9 @@
                 <select id="historyModeFilter"
                     class="select select-sm h-9.5 w-full bg-white border-base-300 text-sm font-mono">
                     <option value="">All Modes (A / U / D)</option>
-                    <option value="A">A โ€” Add</option>
-                    <option value="U">U โ€” Update</option>
-                    <option value="D">D โ€” Delete</option>
+                    <option value="A">A — Add</option>
+                    <option value="U">U — Update</option>
+                    <option value="D">D — Delete</option>
                 </select>
             </div>
 
@@ -74,7 +74,7 @@
                         <th class="w-24">Rev / Mode</th>
                         <th>Cover Form No. &amp; Ref</th>
                         <th>Changed Fields Summary</th>
-                        <th>Approval Trail (Buyer โ’ SEM โ’ DEM/DDEM)</th>
+                        <th>Approval Trail (Buyer → SEM → DEM/DDEM)</th>
                         <th class="text-center w-32">Status</th>
                         <th class="text-center w-28">Action</th>
                     </tr>

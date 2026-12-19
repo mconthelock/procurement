@@ -1,4 +1,4 @@
-﻿<!-- Slide-Over Revision Diff Drawer (AMEC GWS v1.4) -->
+<!-- Slide-Over Revision Diff Drawer (AMEC GWS v1.4) -->
 <div id="revisionDiffDrawer" class="hidden fixed inset-0 z-[2000] flex justify-end" role="dialog" aria-modal="true"
     aria-labelledby="diffDrawerTitle">
     <!-- Backdrop -->
@@ -17,7 +17,7 @@
                         <span id="diff-rev-date" class="text-xs font-mono text-white/75">-</span>
                     </div>
                     <h2 id="diffDrawerTitle" class="text-lg font-bold tracking-tight mt-1 truncate">
-                        Revision Diff โ€” <span id="diff-form-no" class="font-mono">-</span>
+                        Revision Diff — <span id="diff-form-no" class="font-mono">-</span>
                     </h2>
                     <p id="diff-subtitle" class="text-xs text-white/75 truncate">
                         Field-level comparison against previous approved master snapshot
@@ -38,7 +38,7 @@
                 <div class="flex items-center gap-2">
                     <span class="w-1.5 h-4 bg-accent"></span>
                     <h3 class="text-sm font-bold uppercase tracking-wider text-primary">
-                        Field-Level Comparison (Before โ’ After)
+                        Field-Level Comparison (Before → After)
                     </h3>
                 </div>
                 <label class="flex items-center gap-2 text-sm text-secondary cursor-pointer select-none">

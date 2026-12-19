@@ -1,4 +1,4 @@
-﻿<!-- Section 5: Corporate Operational Directives Banner -->
+<!-- Section 5: Corporate Operational Directives Banner -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-xs">
     <div class="bg-white p-space-md border-l-4 border-error shadow-sm flex items-start gap-space-sm">
         <span class="material-symbols-outlined text-accent text-[22px] shrink-0 mt-0.5">shield_lock</span>

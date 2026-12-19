@@ -1,4 +1,4 @@
-﻿<!-- Tab 1: Overview, Corporate Identity & Dual-Language Address (Read-Only) -->
+<!-- Tab 1: Overview, Corporate Identity & Dual-Language Address (Read-Only) -->
 <div id="tab-overview" role="tabpanel"
     class="vendor-detail-panel tab-content block! p-space-lg space-y-space-lg bg-base-100">
 
@@ -8,7 +8,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-primary"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    Corporate Identity &amp; Classification (เธเนเธญเธกเธนเธฅเธเธดเธ•เธดเธเธธเธเธเธฅเนเธฅเธฐเธเธฒเธฃเธเธณเนเธเธเธเธฃเธฐเน€เธ เธ—)
+                    Corporate Identity &amp; Classification (ข้อมูลนิติบุคคลและการจำแนกประเภท)
                 </h2>
             </div>
             <span class="font-mono text-xs text-mute uppercase">Master Entity</span>
@@ -34,7 +34,7 @@
 
             <!-- Vendor Name (TH) -->
             <div class="space-y-1 md:col-span-2">
-                <span class="block text-xs uppercase font-bold text-mute">Vendor Name (Thai / เธเธทเนเธญเธ เธฒเธฉเธฒเนเธ—เธข)</span>
+                <span class="block text-xs uppercase font-bold text-mute">Vendor Name (Thai / ชื่อภาษาไทย)</span>
                 <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                     <p id="view-VND_TNAME" class="text-sm font-medium text-primary">-</p>
                 </div>
@@ -50,7 +50,7 @@
 
             <!-- Vendor Class (Manufacturing / Trader / Other) -->
             <div class="space-y-1">
-                <span class="block text-xs uppercase font-bold text-mute">Vendor Class (เธเธฃเธฐเน€เธ เธ—เธเธธเธฃเธเธดเธ)</span>
+                <span class="block text-xs uppercase font-bold text-mute">Vendor Class (ประเภทธุรกิจ)</span>
                 <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center justify-between">
                     <p id="view-VND_CLASS" class="text-sm font-mono font-bold text-primary">-</p>
                     <span class="text-xs font-mono text-mute uppercase">Mfg / Trader / Other</span>
@@ -59,7 +59,7 @@
 
             <!-- Vendor Origin (Supply Origin Country) -->
             <div class="space-y-1">
-                <span class="block text-xs uppercase font-bold text-mute">Vendor Origin (เธเธฃเธฐเน€เธ—เธจเธ•เนเธเธ—เธฒเธเธชเธดเธเธเนเธฒ)</span>
+                <span class="block text-xs uppercase font-bold text-mute">Vendor Origin (ประเทศต้นทางสินค้า)</span>
                 <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px] text-secondary">local_shipping</span>
                     <p id="view-VND_ORIGIN" class="text-sm font-mono font-bold text-primary">-</p>
@@ -122,7 +122,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-secondary"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    Primary Contact Information (เธเนเธญเธกเธนเธฅเธเธนเนเธ•เธดเธ”เธ•เนเธญเธซเธฅเธฑเธ)
+                    Primary Contact Information (ข้อมูลผู้ติดต่อหลัก)
                 </h2>
             </div>
             <span class="font-mono text-xs text-mute uppercase">Commercial Contact</span>
@@ -178,7 +178,7 @@
                         Registered Address (English)
                     </h2>
                 </div>
-                <span class="badge badge-sm badge-primary font-mono font-bold">EN โ€ข AS400 SYNC</span>
+                <span class="badge badge-sm badge-primary font-mono font-bold">EN • AS400 SYNC</span>
             </div>
 
             <div class="p-space-md space-y-space-sm">
@@ -204,13 +204,13 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm pt-2 border-t border-base-200">
                     <div class="space-y-1">
-                        <span class="block text-xs uppercase font-bold text-mute">City (เน€เธเธ•/เธญเธณเน€เธ เธญ)</span>
+                        <span class="block text-xs uppercase font-bold text-mute">City (เขต/อำเภอ)</span>
                         <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                             <p id="view-ADDR_EN_CITY" class="text-xs font-medium text-primary">-</p>
                         </div>
                     </div>
                     <div class="space-y-1">
-                        <span class="block text-xs uppercase font-bold text-mute">State (เธฃเธฑเธ/เธเธฑเธเธซเธงเธฑเธ”)</span>
+                        <span class="block text-xs uppercase font-bold text-mute">State (รัฐ/จังหวัด)</span>
                         <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                             <p id="view-ADDR_EN_STATE" class="text-xs font-medium text-primary">-</p>
                         </div>
@@ -237,22 +237,22 @@
                 <div class="flex items-center gap-2">
                     <span class="w-1.5 h-4 bg-secondary"></span>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                        Registered Address (Thai / เธ—เธตเนเธญเธขเธนเนเธ เธฒเธฉเธฒเนเธ—เธข)
+                        Registered Address (Thai / ที่อยู่ภาษาไทย)
                     </h2>
                 </div>
-                <span class="badge badge-sm badge-secondary font-mono font-bold">TH โ€ข PP.20</span>
+                <span class="badge badge-sm badge-secondary font-mono font-bold">TH • PP.20</span>
             </div>
 
             <div class="p-space-md space-y-space-sm">
                 <div class="space-y-1">
-                    <span class="block text-xs uppercase font-bold text-mute">เธ—เธตเนเธญเธขเธนเน 1 (เธเนเธฒเธเน€เธฅเธเธ—เธตเน, เธซเธกเธนเนเธเนเธฒเธ, เธญเธฒเธเธฒเธฃ, เธเธญเธข, เธ–เธเธ)</span>
+                    <span class="block text-xs uppercase font-bold text-mute">ที่อยู่ 1 (บ้านเลขที่, หมู่บ้าน, อาคาร, ซอย, ถนน)</span>
                     <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                         <p id="view-ADDR_TH_LINE1" class="text-sm font-medium text-primary">-</p>
                     </div>
                 </div>
 
                 <div class="space-y-1">
-                    <span class="block text-xs uppercase font-bold text-mute">เธ—เธตเนเธญเธขเธนเน 2 / เนเธเธงเธ / เธ•เธณเธเธฅ</span>
+                    <span class="block text-xs uppercase font-bold text-mute">ที่อยู่ 2 / แขวง / ตำบล</span>
                     <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                         <p id="view-ADDR_TH_LINE2" class="text-sm font-medium text-primary">-</p>
                     </div>
@@ -260,25 +260,25 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm pt-2 border-t border-base-200">
                     <div class="space-y-1">
-                        <span class="block text-xs uppercase font-bold text-mute">เธญเธณเน€เธ เธญ / เน€เธเธ•</span>
+                        <span class="block text-xs uppercase font-bold text-mute">อำเภอ / เขต</span>
                         <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                             <p id="view-ADDR_TH_CITY" class="text-xs font-medium text-primary">-</p>
                         </div>
                     </div>
                     <div class="space-y-1">
-                        <span class="block text-xs uppercase font-bold text-mute">เธเธฑเธเธซเธงเธฑเธ”</span>
+                        <span class="block text-xs uppercase font-bold text-mute">จังหวัด</span>
                         <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                             <p id="view-ADDR_TH_STATE" class="text-xs font-medium text-primary">-</p>
                         </div>
                     </div>
                     <div class="space-y-1">
-                        <span class="block text-xs uppercase font-bold text-mute">เธฃเธซเธฑเธชเนเธเธฃเธฉเธ“เธตเธขเน</span>
+                        <span class="block text-xs uppercase font-bold text-mute">รหัสไปรษณีย์</span>
                         <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                             <p id="view-ADDR_TH_ZIPCODE" class="text-xs font-mono font-bold text-primary">-</p>
                         </div>
                     </div>
                     <div class="space-y-1">
-                        <span class="block text-xs uppercase font-bold text-mute">เธเธฃเธฐเน€เธ—เธจ</span>
+                        <span class="block text-xs uppercase font-bold text-mute">ประเทศ</span>
                         <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                             <p id="view-ADDR_TH_COUNTRY" class="text-xs font-medium text-primary">-</p>
                         </div>
@@ -294,7 +294,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-accent"></span>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
-                    Compliance Documents &amp; Attachments (เน€เธญเธเธชเธฒเธฃเนเธเธเธเธนเนเธเนเธฒ)
+                    Compliance Documents &amp; Attachments (เอกสารแนบคู่ค้า)
                 </h2>
                 <span id="badge-count-docs" class="badge badge-sm badge-primary font-mono font-bold">0</span>
             </div>

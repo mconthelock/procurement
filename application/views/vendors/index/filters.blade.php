@@ -1,4 +1,4 @@
-﻿<!-- Section 3: Navigation Tabs & Precision Filter Strip -->
+<!-- Section 3: Navigation Tabs & Precision Filter Strip -->
 <div class="bg-base-100 border border-base-300 flex flex-col shadow-sm">
     <!-- Status & Group Navigation Tabs -->
     <div class="flex items-center border-b border-base-200 overflow-x-auto px-space-md pt-2 gap-1" id="vendorStatusTabs">
@@ -63,15 +63,15 @@
         <div class="md:col-span-3">
             <select id="vendorGroupFilter"
                 class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-sm focus:border-accent focus:outline-none">
-                <option value="">All Vendor Groups (1โ€“8)</option>
-                <option value="1">1 โ€” Overseas (MELCO Group)</option>
-                <option value="2">2 โ€” Overseas (Non-MELCO)</option>
-                <option value="3">3 โ€” Domestic BOI</option>
-                <option value="4">4 โ€” Domestic IPO</option>
-                <option value="5">5 โ€” Domestic Vendor</option>
-                <option value="6">6 โ€” Non-Production (AMEC PO)</option>
-                <option value="7">7 โ€” Domestic FTA Privilege</option>
-                <option value="8">8 โ€” Sub-Contractor</option>
+                <option value="">All Vendor Groups (1–8)</option>
+                <option value="1">1 — Overseas (MELCO Group)</option>
+                <option value="2">2 — Overseas (Non-MELCO)</option>
+                <option value="3">3 — Domestic BOI</option>
+                <option value="4">4 — Domestic IPO</option>
+                <option value="5">5 — Domestic Vendor</option>
+                <option value="6">6 — Non-Production (AMEC PO)</option>
+                <option value="7">7 — Domestic FTA Privilege</option>
+                <option value="8">8 — Sub-Contractor</option>
             </select>
         </div>
         <div class="md:col-span-2">

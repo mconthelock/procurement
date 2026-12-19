@@ -1,4 +1,4 @@
-﻿<!-- Section 3: Status Navigation Tabs & Precision Filter Strip -->
+<!-- Section 3: Status Navigation Tabs & Precision Filter Strip -->
 <div class="bg-base-100 shadow-sm border border-base-300 flex flex-col">
     <!-- Status Navigation Tabs -->
     <div class="flex items-center border-b border-base-200 overflow-x-auto px-space-md pt-2" id="userStatusTabs">

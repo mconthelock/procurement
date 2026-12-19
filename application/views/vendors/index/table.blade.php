@@ -1,4 +1,4 @@
-﻿<!-- Section 4: Enterprise Vendor Data Table -->
+<!-- Section 4: Enterprise Vendor Data Table -->
 <div class="bg-base-100 shadow-sm overflow-hidden border border-base-300">
     <!-- Table Header Status Bar -->
     <div
@@ -8,7 +8,7 @@
         </div>
         <div class="flex items-center gap-2 text-mute font-mono text-xs">
             <span class="material-symbols-outlined text-[15px] text-secondary">verified_user</span>
-            <span>AMEC Vendor Master Registry โ€ข PRO-QP-A-020</span>
+            <span>AMEC Vendor Master Registry • PRO-QP-A-020</span>
         </div>
     </div>
 
