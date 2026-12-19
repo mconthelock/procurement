@@ -1,16 +1,12 @@
 import "@flaticon/flaticon-uicons/css/all/all.css";
 import dayjs from "dayjs";
-import { initApp } from "./utils";
+import { showLoader } from "@amec/webasset/preloader";
+import { initApp, saveSidebarSnapshot } from "./utils";
 
-export const appReady = (window.appReady = initApp());
-await appReady;
-// $(async function () {
-// 	try {
-// 	} catch (error) {
-// 		console.log(error);
-// 		showMessage(error.message);
-// 	}
-// });
+export const appReady = (window.appReady = initApp().catch((error) => {
+	console.error(error);
+	return false;
+}));
 
 $(document).on("click", ".msg-close", function (e) {
 	e.preventDefault();
@@ -22,21 +18,10 @@ $(document).on("click", ".msg-close", function (e) {
 	}, 700);
 });
 
-$(document).on("click", ".mainmenu summary", function () {
-	const m = $(".mainmenu").length;
-	$(".mainmenu").map((i, el) => {
-		$(el).find("details").removeAttr("open");
-	});
-});
-
-$(document).on("click", "a.menu-name", async function (e) {
-	e.preventDefault();
-	const link = $(this).attr("href");
-	if (link.includes("mar/inquiry/report")) {
-		localStorage.removeItem("spinquiryquery");
-	}
-	startNavProgress();
-	window.location.href = link;
+// Accordion: bind ONLY on summary so clicking child links does NOT collapse the menu
+$(document).on("click", ".mainmenu > details > summary", function () {
+	const currentDetails = $(this).parent("details");
+	$(".mainmenu > details").not(currentDetails).removeAttr("open");
 });
 
 $("#confirm_close").on("click", function () {
@@ -82,10 +67,14 @@ const startNavProgress = () => {
 	bar.classList.add("is-loading");
 };
 
-const resetNavProgress = () => {
+const resetNavProgress = (event) => {
 	const bar = document.getElementById("nav-progress-bar");
-	if (!bar) return;
-	bar.classList.remove("is-loading", "is-done");
+	if (bar) {
+		bar.classList.remove("is-loading", "is-done");
+	}
+	if (event?.persisted && $("#preload").length) {
+		showLoader({ show: false });
+	}
 };
 
 window.addEventListener("pageshow", resetNavProgress);
@@ -116,17 +105,70 @@ $(document).on("click", "a[href]", function (e) {
 	}
 	try {
 		const dest = new URL(href, window.location.href);
-		if (dest.origin === window.location.origin && dest.href !== window.location.href) {
+		if (
+			dest.origin === window.location.origin &&
+			dest.href !== window.location.href
+		) {
 			startNavProgress();
+			if ($(this).closest("#sidebar-menu").length) {
+				showLoader();
+			}
 		}
 	} catch {
 		// Ignore malformed URLs
 	}
 });
 
+// Sync sidebar-collapsed state on <html> & persist updated toggle icon to snapshot
 $(document).on("click", "#sidebarToggle", function () {
 	setTimeout(() => {
 		const isCollapsed = localStorage.getItem("pin") === "false";
-		document.documentElement.classList.toggle("sidebar-collapsed", isCollapsed);
+		document.documentElement.classList.toggle(
+			"sidebar-collapsed",
+			isCollapsed,
+		);
+		saveSidebarSnapshot();
 	}, 0);
+});
+
+// Skip view transition when logging out
+document.addEventListener(
+	"click",
+	(event) => {
+		if (event.target?.closest?.(".logout, #delete-cookie")) {
+			document.documentElement.classList.add("leaving-app");
+		}
+	},
+	true,
+);
+
+// Skip view transition when leaving app or going to non-shell routes
+window.addEventListener("pageswap", (event) => {
+	if (!event.viewTransition) return;
+	if (document.documentElement.classList.contains("leaving-app")) {
+		event.viewTransition.skipTransition();
+		return;
+	}
+	const destUrl = event.activation?.entry?.url || "";
+	const appBase = (
+		document.querySelector('meta[name="base_url"]')?.content || ""
+	).replace(/\/+$/, "");
+	if (!destUrl || !appBase) return;
+	try {
+		const dest = new URL(destUrl);
+		const base = new URL(appBase);
+		const destPath = dest.pathname.replace(/\/+$/, "");
+		const basePath = base.pathname.replace(/\/+$/, "");
+		const outsideApp =
+			dest.origin !== base.origin ||
+			(destPath !== basePath && !destPath.startsWith(`${basePath}/`));
+		const nonShellRoute =
+			destPath === `${basePath}/authen` ||
+			destPath.startsWith(`${basePath}/authen/`);
+		if (outsideApp || nonShellRoute) {
+			event.viewTransition.skipTransition();
+		}
+	} catch {
+		// Ignore malformed URLs
+	}
 });

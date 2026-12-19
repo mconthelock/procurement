@@ -1,4 +1,4 @@
-<!-- Slide-Over Revision Diff Drawer (AMEC GWS v1.4) -->
+﻿<!-- Slide-Over Revision Diff Drawer (AMEC GWS v1.4) -->
 <div id="revisionDiffDrawer" class="hidden fixed inset-0 z-[2000] flex justify-end" role="dialog" aria-modal="true"
     aria-labelledby="diffDrawerTitle">
     <!-- Backdrop -->
@@ -12,12 +12,12 @@
                 <span class="w-2.5 h-6 bg-accent shrink-0 mt-0.5"></span>
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span id="diff-mode-badge" class="badge badge-xs badge-info font-mono font-bold uppercase">UPDATE</span>
-                        <span id="diff-status-badge" class="badge badge-xs badge-success font-mono font-bold uppercase">APPROVED</span>
-                        <span id="diff-rev-date" class="text-[11px] font-mono text-white/75">-</span>
+                        <span id="diff-mode-badge" class="badge badge-sm badge-info font-mono font-bold uppercase">UPDATE</span>
+                        <span id="diff-status-badge" class="badge badge-sm badge-success font-mono font-bold uppercase">APPROVED</span>
+                        <span id="diff-rev-date" class="text-xs font-mono text-white/75">-</span>
                     </div>
                     <h2 id="diffDrawerTitle" class="text-lg font-bold tracking-tight mt-1 truncate">
-                        Revision Diff — <span id="diff-form-no" class="font-mono">-</span>
+                        Revision Diff โ€” <span id="diff-form-no" class="font-mono">-</span>
                     </h2>
                     <p id="diff-subtitle" class="text-xs text-white/75 truncate">
                         Field-level comparison against previous approved master snapshot
@@ -37,11 +37,11 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-base-200">
                 <div class="flex items-center gap-2">
                     <span class="w-1.5 h-4 bg-accent"></span>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-primary">
-                        Field-Level Comparison (Before → After)
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-primary">
+                        Field-Level Comparison (Before โ’ After)
                     </h3>
                 </div>
-                <label class="flex items-center gap-2 text-xs text-secondary cursor-pointer select-none">
+                <label class="flex items-center gap-2 text-sm text-secondary cursor-pointer select-none">
                     <input type="checkbox" id="toggleChangedOnly" class="checkbox checkbox-xs checkbox-primary" checked />
                     <span class="font-medium">Show changed fields only</span>
                 </label>
@@ -49,15 +49,15 @@
 
             <!-- Diff Table -->
             <div class="border border-base-300 overflow-x-auto">
-                <table class="table table-xs w-full border-collapse text-left">
+                <table class="table table-sm w-full border-collapse text-left">
                     <thead>
-                        <tr class="bg-primary text-white text-[11px] uppercase tracking-wider">
+                        <tr class="bg-primary text-white text-sm uppercase tracking-wider">
                             <th class="w-40">Field</th>
                             <th>Previous Value</th>
                             <th>New Value</th>
                         </tr>
                     </thead>
-                    <tbody id="diff-table-body" class="divide-y divide-base-200 text-xs">
+                    <tbody id="diff-table-body" class="divide-y divide-base-200 text-sm">
                         <tr>
                             <td colspan="3" class="py-6 text-center text-mute italic">No field differences found.</td>
                         </tr>
@@ -70,23 +70,23 @@
                 <div class="px-space-md py-2.5 bg-base-200 border-b border-base-300 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <span class="w-1.5 h-4 bg-primary"></span>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-primary">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-primary">
                             Approval Signatures &amp; Timestamps
                         </h3>
                     </div>
-                    <span class="font-mono text-[11px] text-mute">PRO-QP-A-020</span>
+                    <span class="font-mono text-xs text-mute">PRO-QP-A-020</span>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="table table-xs w-full border-collapse text-left">
+                    <table class="table table-sm w-full border-collapse text-left">
                         <thead>
-                            <tr class="bg-base-200 text-primary text-[11px] uppercase tracking-wider border-b border-base-300">
+                            <tr class="bg-base-200 text-primary text-sm uppercase tracking-wider border-b border-base-300">
                                 <th>Role</th>
                                 <th>Approver Code / Name</th>
                                 <th>Action</th>
                                 <th class="text-right">Date &amp; Time</th>
                             </tr>
                         </thead>
-                        <tbody id="diff-approval-body" class="divide-y divide-base-200 text-xs">
+                        <tbody id="diff-approval-body" class="divide-y divide-base-200 text-sm">
                         </tbody>
                     </table>
                 </div>
@@ -97,11 +97,11 @@
                 <div class="px-space-md py-2.5 bg-base-200 border-b border-base-300 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <span class="w-1.5 h-4 bg-secondary"></span>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-primary">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-primary">
                             Post-Approval Notification Dispatch
                         </h3>
                     </div>
-                    <span id="diff-email-status" class="badge badge-xs badge-success font-mono font-bold">DISPATCHED</span>
+                    <span id="diff-email-status" class="badge badge-sm badge-success font-mono font-bold">DISPATCHED</span>
                 </div>
                 <div id="diff-email-details" class="p-space-md space-y-1.5 text-xs text-secondary font-mono">
                     <div><strong class="text-primary">To (ACC):</strong> Accounting@MitsubishiElevatorAsia.co.th</div>

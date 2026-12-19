@@ -1,15 +1,77 @@
 import { initAuthen, sessionTimeOut, clearAuth } from "@amec/webasset/authen";
 import { getConfig } from "@amec/webasset/config";
 import { decryptText } from "@amec/webasset/crypto";
-import { getMenu, getGroup, displayEmpInfo } from "@amec/webasset/indexDB";
+import {
+	getMenu,
+	getGroup,
+	deleteMenu,
+	deleteGroup,
+	displayEmpInfo,
+} from "@amec/webasset/indexDB";
 import { getCookie, setCookie, getTimeLeft } from "@amec/webasset/jsCookie";
 import { initNavbar } from "@amec/webasset/navbar";
+import { showbgLoader } from "@amec/webasset/preloader";
 import {
 	initSidebar,
 	setSidebarMenu,
 	expandMenu,
+	timeOutLayout,
 } from "@amec/webasset/sidebar";
 import { root } from "@amec/webasset/utils";
+
+const SIDEBAR_CACHE_KEY = "amec_sidebar_html";
+const SIDEBAR_CACHE_META_KEY = "amec_sidebar_meta";
+
+export const saveSidebarSnapshot = (meta = null) => {
+	try {
+		const sb = document.getElementById("sidebar");
+		if (sb && sb.querySelector("#sidebar-menu")) {
+			sessionStorage.setItem(SIDEBAR_CACHE_KEY, sb.outerHTML);
+			if (meta) {
+				sessionStorage.setItem(
+					SIDEBAR_CACHE_META_KEY,
+					JSON.stringify(meta),
+				);
+			}
+		}
+	} catch {
+		// Ignore storage quota or private mode errors
+	}
+};
+
+export const clearSidebarSnapshot = () => {
+	try {
+		sessionStorage.removeItem(SIDEBAR_CACHE_KEY);
+		sessionStorage.removeItem(SIDEBAR_CACHE_META_KEY);
+	} catch {
+		// Ignore storage errors
+	}
+};
+
+const isSidebarHydrated = (expectedId, expectedLang) => {
+	try {
+		const sb = document.getElementById("sidebar");
+		if (
+			!sb ||
+			!sb.querySelector("#sidebar-menu") ||
+			!sb.querySelector("#profile")
+		) {
+			return false;
+		}
+		const rawMeta = sessionStorage.getItem(SIDEBAR_CACHE_META_KEY);
+		if (!rawMeta) return false;
+		const meta = JSON.parse(rawMeta);
+		return meta.id === expectedId && meta.lang === expectedLang;
+	} catch {
+		return false;
+	}
+};
+
+const clearCachedAuth = async (id) => {
+	clearSidebarSnapshot();
+	if (!id) return;
+	await Promise.all([deleteGroup(id), deleteMenu(id)]).catch(() => {});
+};
 
 const getAppOptions = () => {
 	const pgmName = `<div class="space-y-space-xs max-w-3xl">
@@ -30,24 +92,24 @@ const initFromCache = async (opt) => {
 	const { APP_NAME, APP_ID, TIMEOUT } = getConfig();
 	const cookie = getCookie(APP_NAME);
 	if (!cookie) {
+		const lastEmpno = localStorage.getItem("amecUserLogin");
+		await clearCachedAuth(lastEmpno ? `${APP_ID}-${lastEmpno}` : null);
+		document.documentElement.classList.add("leaving-app");
 		window.location.replace(`${root}/form/authen/index/${APP_ID}`);
-		return new Promise(() => {});
+		return false;
 	}
 
 	setCookie(APP_NAME, cookie, TIMEOUT || 30);
 	const indexedDBID = decryptText(cookie, APP_NAME);
 	const [appid, empno] = indexedDBID.split("-");
 
-	const [cachedMenu, cachedGroup] = await Promise.all([
+	// Parallel IndexedDB reads (single round-trip)
+	const [cachedMenu, cachedGroup, info] = await Promise.all([
 		getMenu(indexedDBID),
 		getGroup(indexedDBID),
+		displayEmpInfo(empno),
 	]);
-	if (!cachedMenu?.data || !cachedGroup?.data) {
-		return null;
-	}
-
-	const info = await displayEmpInfo(empno);
-	if (!info) {
+	if (!cachedMenu?.data || !cachedGroup?.data || !info) {
 		return null;
 	}
 
@@ -65,9 +127,41 @@ const initFromCache = async (opt) => {
 		.attr("groupcode", group.GROUP_CODE)
 		.attr("program", indexedDBID);
 
-	initNavbar(opt);
-	initSidebar(opt);
-	await setSidebarMenu(menu, info, opt.lang || "en");
+	const lang = opt.lang || "en";
+	if (opt.navbar !== false) {
+		initNavbar(opt);
+	}
+	if (opt.sidebar !== false) {
+		if (isSidebarHydrated(indexedDBID, lang)) {
+			// Skip initSidebar() + setSidebarMenu() to avoid DOM teardown / flicker
+			const toggleId = opt.toggleId || "my-drawer-2";
+			if (!$(".drawer-side > .drawer-overlay").length) {
+				$("#sidebar").before(
+					`<label for="${toggleId}" aria-label="close sidebar" class="drawer-overlay"></label>`,
+				);
+			}
+			if (!$("#handleTimeout").length) {
+				$("body").append(timeOutLayout());
+			}
+			if (opt.navbar !== false && info) {
+				const { APP_IMG } = getConfig();
+				const profileImg = info.image
+					? info.image
+					: `${APP_IMG}/avatar.png`;
+				$("#nav-profile").html(
+					`<img alt="${info.SNAME}" src="${profileImg}" />`,
+				);
+			}
+		} else {
+			initSidebar(opt);
+			await setSidebarMenu(menu, info, lang);
+			saveSidebarSnapshot({ id: indexedDBID, lang });
+		}
+	}
+
+	if ($("#bgpreload").length) {
+		showbgLoader({ show: false });
+	}
 
 	const pin = localStorage.getItem("pin");
 	if (pin === undefined || pin === null) {
@@ -75,46 +169,70 @@ const initFromCache = async (opt) => {
 	}
 
 	$(document)
-		.off("click", "#delete-cookie")
-		.on("click", "#delete-cookie", async function (e) {
+		.off("click.webformAuth", "#delete-cookie")
+		.on("click.webformAuth", "#delete-cookie", async function (e) {
 			e.preventDefault();
+			clearSidebarSnapshot();
 			await clearAuth(indexedDBID);
 		});
 
 	$(document)
-		.off("click", ".logout")
-		.on("click", ".logout", async function (e) {
+		.off("click.webformAuth", ".logout")
+		.on("click.webformAuth", ".logout", async function (e) {
 			e.preventDefault();
+			clearSidebarSnapshot();
 			await clearAuth(indexedDBID);
 			localStorage.removeItem("amecUserLogin");
 		});
 
-	setInterval(async () => {
-		const ck = await getCookie(APP_NAME);
-		if (!ck) window.location.reload();
-		const timeLeft = await getTimeLeft(APP_NAME);
-		if (timeLeft > 0 && timeLeft <= 0.5 * 60 * 1000) {
-			sessionTimeOut();
-		}
-	}, 1000 * 5);
+	if (!window.__APP_SESSION_WATCHER__) {
+		window.__APP_SESSION_WATCHER__ = setInterval(async () => {
+			const ck = await getCookie(APP_NAME);
+			if (!ck) {
+				document.documentElement.classList.add("leaving-app");
+				await clearCachedAuth(indexedDBID);
+				window.location.reload();
+				return;
+			}
+			const timeLeft = await getTimeLeft(APP_NAME);
+			if (timeLeft > 0 && timeLeft <= 0.5 * 60 * 1000) {
+				sessionTimeOut();
+			}
+		}, 1000 * 5);
+	}
 
 	return true;
 };
 
-export const initApp = async () => {
+export const initApp = async (opt = {}) => {
 	if (window.__APP_INIT_PROMISE__) {
 		return window.__APP_INIT_PROMISE__;
 	}
 
+	const mergedOpt = {
+		...getAppOptions(),
+		...opt,
+	};
+
 	window.__APP_INIT_PROMISE__ = (async () => {
 		try {
-			const opt = getAppOptions();
-			const cached = await initFromCache(opt);
+			const cached = await initFromCache(mergedOpt);
 			if (cached === null) {
-				await initAuthen(opt);
+				const res = await initAuthen(mergedOpt);
+				if (res) {
+					const program = $("#user-login").attr("program") || "";
+					saveSidebarSnapshot({
+						id: program,
+						lang: mergedOpt.lang || "en",
+					});
+				}
+				return res;
 			}
+			return cached;
 		} catch (error) {
+			window.__APP_INIT_PROMISE__ = null;
 			console.error(error);
+			return false;
 		}
 	})();
 

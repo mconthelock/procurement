@@ -1,4 +1,4 @@
-<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
+﻿<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
     <!-- KPI 1: Total Available Vendors -->
     <div class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-primary">
@@ -12,7 +12,7 @@
                     <span id="kpi-list-total">0</span>
                     <span class="text-xs text-mute font-sans font-normal ml-1">Vendors</span>
                 </div>
-                <span class="badge badge-xs badge-primary font-mono font-bold">INDIRECT + SUBCON</span>
+                <span class="badge badge-sm badge-primary font-mono font-bold">INDIRECT + SUBCON</span>
             </div>
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">
@@ -33,7 +33,7 @@
                     <span id="kpi-list-indirect">0</span>
                     <span class="text-xs text-mute font-sans font-normal ml-1">Non-Production</span>
                 </div>
-                <span class="badge badge-xs badge-info font-mono font-bold">CODE 6XXXX</span>
+                <span class="badge badge-sm badge-info font-mono font-bold">CODE 6XXXX</span>
             </div>
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">
@@ -54,7 +54,7 @@
                     <span id="kpi-list-subcon">0</span>
                     <span class="text-xs text-mute font-sans font-normal ml-1">Contractors</span>
                 </div>
-                <span class="badge badge-xs badge-warning font-mono font-bold">CODE 8XXXX</span>
+                <span class="badge badge-sm badge-warning font-mono font-bold">CODE 8XXXX</span>
             </div>
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">
@@ -75,7 +75,7 @@
                     <span id="kpi-list-active">0</span>
                     <span class="text-xs text-mute font-sans font-normal ml-1">Ready for PR</span>
                 </div>
-                <span id="kpi-list-active-pct" class="badge badge-xs badge-success font-mono font-bold">0%</span>
+                <span id="kpi-list-active-pct" class="badge badge-sm badge-success font-mono font-bold">0%</span>
             </div>
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">

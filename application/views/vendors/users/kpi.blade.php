@@ -1,4 +1,4 @@
-<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
+﻿<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
     <!-- KPI 1: Total Portal Users -->
     <div class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-primary">
@@ -26,7 +26,7 @@
         <div>
             <div class="flex items-center justify-between text-mute text-xs">
                 <span class="uppercase tracking-wider font-bold">Active Accounts</span>
-                <span class="badge badge-xs badge-success font-mono font-bold">VERIFIED</span>
+                <span class="badge badge-sm badge-success font-mono font-bold">VERIFIED</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between">
                 <div class="text-2xl font-bold text-success">
@@ -66,7 +66,7 @@
         <div>
             <div class="flex items-center justify-between text-mute text-xs">
                 <span class="uppercase tracking-wider font-bold">Locked / Inactive</span>
-                <span class="badge badge-xs badge-error font-mono font-bold">RESTRICTED</span>
+                <span class="badge badge-sm badge-error font-mono font-bold">RESTRICTED</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between">
                 <div class="text-2xl font-bold text-error">

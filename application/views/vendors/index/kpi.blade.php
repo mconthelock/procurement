@@ -1,4 +1,4 @@
-<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
+﻿<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
     <!-- KPI 1: Total Registered Vendors -->
     <div class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-primary">
@@ -12,7 +12,7 @@
                     <span id="kpi-total-vendors">0</span>
                     <span class="text-xs text-mute font-sans font-normal ml-1">Entities</span>
                 </div>
-                <span id="kpi-active-badge" class="badge badge-xs badge-success font-mono font-bold">0% ACTIVE</span>
+                <span id="kpi-active-badge" class="badge badge-sm badge-success font-mono font-bold">0% ACTIVE</span>
             </div>
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">
@@ -34,7 +34,7 @@
                     <span class="text-base-300 font-normal mx-1">/</span>
                     <span id="kpi-oversea-count" class="text-info">0</span>
                 </div>
-                <span class="badge badge-xs badge-outline font-mono">1099 SPLIT</span>
+                <span class="badge badge-sm badge-outline font-mono">1099 SPLIT</span>
             </div>
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">
@@ -55,7 +55,7 @@
                     <span id="kpi-subcon-count">0</span>
                     <span class="text-xs text-mute font-sans font-normal ml-1">Subcon (8)</span>
                 </div>
-                <span id="kpi-nonprod-count" class="badge badge-xs badge-ghost font-mono font-bold">0 Non-Prod</span>
+                <span id="kpi-nonprod-count" class="badge badge-sm badge-ghost font-mono font-bold">0 Non-Prod</span>
             </div>
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">

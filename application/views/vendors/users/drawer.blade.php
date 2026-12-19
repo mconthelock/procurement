@@ -1,4 +1,4 @@
-<!-- Slide-Over Detail Drawer: Vendor User Inspection Pane -->
+﻿<!-- Slide-Over Detail Drawer: Vendor User Inspection Pane -->
 <div class="fixed inset-0 z-[2000] hidden" id="vendorUserDrawer">
     <div class="absolute inset-0 bg-primary/70 js-close-user-drawer"></div>
     <div
@@ -10,11 +10,11 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="text-lg font-bold font-mono" id="drawer-user-login">-</span>
-                        <span class="badge badge-xs badge-success font-mono font-bold uppercase"
+                        <span class="badge badge-sm badge-success font-mono font-bold uppercase"
                             id="drawer-user-status">ACTIVE</span>
                     </div>
                     <div class="text-xs text-white/75 mt-0.5" id="drawer-user-subtitle">
-                        Vendor Portal Account • Mitsubishi Elevator Asia Co., Ltd. (AMEC)
+                        Vendor Portal Account โ€ข Mitsubishi Elevator Asia Co., Ltd. (AMEC)
                     </div>
                 </div>
             </div>
@@ -63,7 +63,7 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-primary">
                         Contact &amp; Corporate Assignment
                     </span>
-                    <span class="font-mono text-[11px] text-mute">EDI PROFILE</span>
+                    <span class="font-mono text-xs text-mute">EDI PROFILE</span>
                 </div>
                 <div class="p-space-md grid grid-cols-1 sm:grid-cols-2 gap-space-md text-xs bg-white">
                     <div>

@@ -1,4 +1,4 @@
-<!-- Section 2: Vendor Metadata & Monitoring KPI Ribbon (4-Tile Architectural Grid) -->
+﻿<!-- Section 2: Vendor Metadata & Monitoring KPI Ribbon (4-Tile Architectural Grid) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
     <!-- Tile 1: Vendor Code & 5-Digit Classification -->
     <div id="box-VND_CODE"
@@ -12,7 +12,7 @@
                 <div id="view-VND_CODE" class="text-2xl font-bold font-mono text-primary">
                     {{ $id ?: '-' }}
                 </div>
-                <span id="kpi-vendor-currency" class="badge badge-xs badge-outline font-mono font-bold">-</span>
+                <span id="kpi-vendor-currency" class="badge badge-sm badge-outline font-mono font-bold">-</span>
             </div>
             <p id="kpi-code-decode" class="mt-1 text-xs text-secondary truncate">
                 PRO-QP-A-020 Classification
@@ -55,11 +55,11 @@
                 <span class="material-symbols-outlined text-[20px] text-mute">sync</span>
             </div>
             <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-                <span id="sync-badge-pro" class="badge badge-xs badge-success font-mono font-bold">PRO: SYNCED</span>
-                <span id="sync-badge-as400" class="badge badge-xs badge-success font-mono font-bold">AS400: SYNCED</span>
-                <span id="sync-badge-scm" class="badge badge-xs badge-ghost font-mono font-bold">E-SCM: N/A</span>
+                <span id="sync-badge-pro" class="badge badge-sm badge-success font-mono font-bold">PRO: SYNCED</span>
+                <span id="sync-badge-as400" class="badge badge-sm badge-success font-mono font-bold">AS400: SYNCED</span>
+                <span id="sync-badge-scm" class="badge badge-sm badge-ghost font-mono font-bold">E-SCM: N/A</span>
             </div>
-            <p class="mt-1.5 text-[11px] text-mute font-mono truncate">
+            <p class="mt-1.5 text-xs text-mute font-mono truncate">
                 Last Updated: <span id="view-VND_LASTUPDATE" class="text-primary font-semibold">-</span>
             </p>
         </div>
@@ -79,7 +79,7 @@
             </div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
                 <div id="kpi-revision-count" class="text-2xl font-bold font-mono text-primary">0</div>
-                <span id="kpi-latest-mode" class="badge badge-xs badge-ghost font-mono font-bold uppercase">MODE: -</span>
+                <span id="kpi-latest-mode" class="badge badge-sm badge-ghost font-mono font-bold uppercase">MODE: -</span>
             </div>
             <p class="mt-1 text-xs text-secondary truncate">
                 Registered: <span id="view-VND_REGDATE" class="font-mono">-</span>
@@ -87,7 +87,7 @@
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">
             <span>Approval Flow</span>
-            <span class="font-mono text-primary font-semibold">Buyer → SEM → DEM</span>
+            <span class="font-mono text-primary font-semibold">Buyer โ’ SEM โ’ DEM</span>
         </div>
     </div>
 </div>

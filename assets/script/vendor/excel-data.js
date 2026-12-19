@@ -50,20 +50,3 @@ export async function extractDataForExport(data) {
 
 	return result;
 }
-
-export async function extractApvDataForExport(data) {
-	const result = [];
-	const sorted = [...data].sort((a, b) => (a.FRM_ID || 0) - (b.FRM_ID || 0));
-	const statusMap = {
-		1: "Running",
-		2: "Approve",
-		3: "Reject",
-	};
-	sorted.forEach((item) => {
-		result.push({
-			...item,
-			STATUS: statusMap[item.FRM_STATUS] || item.FRM_STATUS || "-",
-		});
-	});
-	return result;
-}

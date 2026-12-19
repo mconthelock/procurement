@@ -1,4 +1,4 @@
-<!-- Section 3: Status Navigation Tabs & Precision Filter Strip -->
+﻿<!-- Section 3: Status Navigation Tabs & Precision Filter Strip -->
 <div class="bg-base-100 shadow-sm border border-base-300 flex flex-col">
     <!-- Status Navigation Tabs -->
     <div class="flex items-center border-b border-base-200 overflow-x-auto px-space-md pt-2" id="userStatusTabs">
@@ -6,7 +6,7 @@
             class="user-status-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-bold text-primary border-b-2 border-primary text-nowrap cursor-pointer"
             data-status="" type="button">
             <span>All Users</span>
-            <span class="badge badge-xs badge-primary font-mono" id="tab-count-all">0</span>
+            <span class="badge badge-sm badge-primary font-mono" id="tab-count-all">0</span>
         </button>
         <button
             class="user-status-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors"
@@ -15,7 +15,7 @@
                 <span class="w-2 h-2 bg-success"></span>
                 Active
             </span>
-            <span class="badge badge-xs badge-success font-mono font-bold" id="tab-count-active">0</span>
+            <span class="badge badge-sm badge-success font-mono font-bold" id="tab-count-active">0</span>
         </button>
         <button
             class="user-status-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors"
@@ -24,7 +24,7 @@
                 <span class="w-2 h-2 bg-warning"></span>
                 Pending Activation
             </span>
-            <span class="badge badge-xs badge-warning font-mono font-bold" id="tab-count-pending">0</span>
+            <span class="badge badge-sm badge-warning font-mono font-bold" id="tab-count-pending">0</span>
         </button>
         <button
             class="user-status-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors"
@@ -33,7 +33,7 @@
                 <span class="w-2 h-2 bg-error"></span>
                 Locked / Inactive
             </span>
-            <span class="badge badge-xs badge-error font-mono font-bold" id="tab-count-inactive">0</span>
+            <span class="badge badge-sm badge-error font-mono font-bold" id="tab-count-inactive">0</span>
         </button>
     </div>
 
@@ -56,7 +56,7 @@
         </div>
         <div class="md:col-span-2">
             <select id="user-role-filter"
-                class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-xs focus:border-accent focus:outline-none">
+                class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-sm focus:border-accent focus:outline-none">
                 <option value="">All Positions / Duties</option>
             </select>
         </div>

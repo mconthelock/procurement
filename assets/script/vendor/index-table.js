@@ -1,12 +1,8 @@
-import "select2/dist/css/select2.min.css";
-import "@amec/webasset/css/select2.min.css";
-import select2 from "select2";
-import dayjs from "dayjs";
+import { formatDate } from "@amec/webasset/dayjs";
 import { createTable } from "@amec/webasset/dataTable";
+import { destroySelect2, clearSelect2 } from "@amec/webasset/select2";
 import { showMessage } from "@amec/webasset/utils";
 import { tableOpt, escapeHtml } from "../utils.js";
-
-select2();
 import {
 	getVendors,
 	getVendorGroups,
@@ -15,6 +11,19 @@ import {
 	exportApprovedVendorList,
 } from "../service/index.js";
 import { extractDataForExport } from "./excel-data.js";
+import {
+	normalizeArray,
+	isActiveStatus,
+	isDomesticVendor,
+	isOverseaVendor,
+	isIndirectVendor,
+	isSubconVendor,
+	getVendorStatusBadge,
+	toggleTabButtons,
+	formatDateSafe,
+	initVendorSelect2,
+	populateSelectOptions,
+} from "./shared.js";
 
 let table = null;
 let allVendorsData = [];
@@ -31,56 +40,6 @@ const DIGIT_META = {
 	8: { short: "8: Subcon", badge: "badge-warning" },
 };
 
-function isActiveStatus(status) {
-	if (status === 1 || status === "1") return true;
-	const s = String(status || "").toUpperCase();
-	return s === "ACTIVE" || s === "A" || s === "";
-}
-
-function isDomesticVendor(row) {
-	const code = String(row.VND_CODE || "").trim();
-	return ["3", "4", "5", "7"].includes(code.charAt(0));
-}
-
-function isOverseaVendor(row) {
-	const code = String(row.VND_CODE || "").trim();
-	return (
-		code.startsWith("1") || code.startsWith("2") || code.startsWith("69")
-	);
-}
-
-function isIndirectVendor(row) {
-	const code = String(row.VND_CODE || "").trim();
-	const type1 = String(row.VND_TYPE1 || "")
-		.toUpperCase()
-		.trim();
-	return code.startsWith("6") || type1 === "INDIRECT";
-}
-
-function isSubconVendor(row) {
-	const code = String(row.VND_CODE || "").trim();
-	const type1 = String(row.VND_TYPE1 || "")
-		.toUpperCase()
-		.trim();
-	return code.startsWith("8") || type1 === "SUBCON";
-}
-
-function getStatusBadge(status) {
-	const s = String(status ?? "")
-		.toUpperCase()
-		.trim();
-	if (s === "1" || s === "ACTIVE" || s === "") {
-		return '<span class="badge badge-xs badge-success font-mono font-bold uppercase">Active</span>';
-	}
-	if (s === "0" || s === "CREATING" || s === "PENDING") {
-		return '<span class="badge badge-xs badge-warning font-mono font-bold uppercase">Creating</span>';
-	}
-	if (s === "HOLD") {
-		return '<span class="badge badge-xs badge-warning font-mono font-bold uppercase">Hold</span>';
-	}
-	return '<span class="badge badge-xs badge-error font-mono font-bold uppercase">Inactive</span>';
-}
-
 function getDigitBadge(code) {
 	const raw = String(code || "").trim();
 	const first = raw.charAt(0);
@@ -88,11 +47,11 @@ function getDigitBadge(code) {
 		short: `Group ${first || "-"}`,
 		badge: "badge-ghost",
 	};
-	let label = meta.short;
-	if (first === "6" && raw.startsWith("69")) {
-		label = "69: Non-Prod Oversea";
-	}
-	return `<span class="badge badge-xs ${meta.badge} font-mono font-bold">${escapeHtml(label)}</span>`;
+	const label =
+		first === "6" && raw.startsWith("69")
+			? "69: Non-Prod Oversea"
+			: meta.short;
+	return `<span class="badge badge-sm ${meta.badge} font-mono font-bold">${escapeHtml(label)}</span>`;
 }
 
 function updateTabCounts(data) {
@@ -106,18 +65,10 @@ function updateTabCounts(data) {
 
 	$('#vendorStatusTabs [data-count="ALL"]').text(total.toLocaleString());
 	$('#vendorStatusTabs [data-count="ACTIVE"]').text(active.toLocaleString());
-	$('#vendorStatusTabs [data-count="INACTIVE"]').text(
-		inactive.toLocaleString(),
-	);
-	$('#vendorStatusTabs [data-count="DOMESTIC"]').text(
-		domestic.toLocaleString(),
-	);
-	$('#vendorStatusTabs [data-count="OVERSEA"]').text(
-		oversea.toLocaleString(),
-	);
-	$('#vendorStatusTabs [data-count="INDIRECT"]').text(
-		indirect.toLocaleString(),
-	);
+	$('#vendorStatusTabs [data-count="INACTIVE"]').text(inactive.toLocaleString());
+	$('#vendorStatusTabs [data-count="DOMESTIC"]').text(domestic.toLocaleString());
+	$('#vendorStatusTabs [data-count="OVERSEA"]').text(oversea.toLocaleString());
+	$('#vendorStatusTabs [data-count="INDIRECT"]').text(indirect.toLocaleString());
 	$('#vendorStatusTabs [data-count="SUBCON"]').text(subcon.toLocaleString());
 }
 
@@ -130,14 +81,10 @@ function updateKpiAndTabs(data) {
 	const subcon = data.filter((r) => isSubconVendor(r)).length;
 	const nonProd = data.filter((r) => isIndirectVendor(r)).length;
 	const countries = new Set(
-		data
-			.map((r) => (r.VND_COUNTRY || "").trim().toUpperCase())
-			.filter(Boolean),
+		data.map((r) => (r.VND_COUNTRY || "").trim().toUpperCase()).filter(Boolean),
 	).size;
 	const currencies = new Set(
-		data
-			.map((r) => (r.VND_CURRENCY || "").trim().toUpperCase())
-			.filter(Boolean),
+		data.map((r) => (r.VND_CURRENCY || "").trim().toUpperCase()).filter(Boolean),
 	).size;
 	const withTax = data.filter(
 		(r) => String(r.VND_TAXNO || "").trim() !== "",
@@ -167,41 +114,30 @@ function updateKpiAndTabs(data) {
 	updateTabCounts(data);
 }
 
-function populateFilterDropdowns(data) {
+async function populateFilterDropdowns(data) {
 	const countries = [
-		...new Set(
-			data.map((r) => (r.VND_COUNTRY || "").trim()).filter(Boolean),
-		),
+		...new Set(data.map((r) => (r.VND_COUNTRY || "").trim()).filter(Boolean)),
 	].sort();
 	const currencies = [
-		...new Set(
-			data.map((r) => (r.VND_CURRENCY || "").trim()).filter(Boolean),
-		),
+		...new Set(data.map((r) => (r.VND_CURRENCY || "").trim()).filter(Boolean)),
 	].sort();
 
-	const $country = $("#vendorCountryFilter");
-	$country.find("option:not(:first)").remove();
-	countries.forEach((c) => {
-		$country.append(
-			`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`,
-		);
-	});
+	await destroySelect2("#vendorGroupFilter");
+	await destroySelect2("#vendorCountryFilter");
+	await destroySelect2("#vendorCurrencyFilter");
 
-	const $curr = $("#vendorCurrencyFilter");
-	$curr.find("option:not(:first)").remove();
-	currencies.forEach((cur) => {
-		$curr.append(
-			`<option value="${escapeHtml(cur)}">${escapeHtml(cur)}</option>`,
-		);
-	});
+	populateSelectOptions($("#vendorCountryFilter"), countries);
+	populateSelectOptions($("#vendorCurrencyFilter"), currencies);
 
-	const initS2 = ($el, placeholder) => {
-		if ($el.hasClass("select2-hidden-accessible")) $el.select2("destroy");
-		$el.select2({ placeholder, allowClear: true, width: "100%" });
-	};
-	initS2($("#vendorGroupFilter"), "All Vendor Groups (1–8)");
-	initS2($country, "All Countries");
-	initS2($curr, "All Currencies");
+	await initVendorSelect2("#vendorGroupFilter", {
+		placeholder: "All Vendor Groups (1–8)",
+	});
+	await initVendorSelect2("#vendorCountryFilter", {
+		placeholder: "All Countries",
+	});
+	await initVendorSelect2("#vendorCurrencyFilter", {
+		placeholder: "All Currencies",
+	});
 }
 
 async function createVendorsTable(data) {
@@ -225,7 +161,7 @@ async function createVendorsTable(data) {
 				if (type !== "display") return data || "";
 				const code = escapeHtml(data || "-");
 				const typeTag = row.VND_TYPE1
-					? `<span class="badge badge-xs badge-outline border-base-300 text-secondary font-mono">${escapeHtml(row.VND_TYPE1)}</span>`
+					? `<span class="badge badge-sm badge-outline border-base-300 text-secondary font-mono">${escapeHtml(row.VND_TYPE1)}</span>`
 					: "";
 				return `
 					<div class="flex flex-col gap-1">
@@ -249,10 +185,10 @@ async function createVendorsTable(data) {
 				if (type !== "display")
 					return `${data || ""} ${row.VND_CLASS || ""} ${row.VND_CATEGORY || ""} ${row.VND_TAXNO || ""}`;
 				const classBadge = row.VND_CLASS
-					? `<span class="badge badge-xs badge-secondary font-mono font-bold uppercase">${escapeHtml(row.VND_CLASS)}</span>`
+					? `<span class="badge badge-sm badge-secondary font-mono font-bold uppercase">${escapeHtml(row.VND_CLASS)}</span>`
 					: "";
 				const categoryHtml = row.VND_CATEGORY
-					? `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-secondary">
+					? `<span class="inline-flex items-center gap-1 text-xs font-medium text-secondary">
 							<span class="material-symbols-outlined text-[14px] text-mute">category</span>
 							<span>${escapeHtml(row.VND_CATEGORY)}</span>
 						</span>`
@@ -271,7 +207,7 @@ async function createVendorsTable(data) {
 						`BA: <strong class="text-primary">${escapeHtml(row.VND_BANO)}</strong>`,
 					);
 				const metaHtml = metaParts.length
-					? `<div class="mt-1 text-[11px] font-mono text-mute flex flex-wrap gap-x-2 gap-y-0.5">${metaParts.join(" • ")}</div>`
+					? `<div class="mt-1 text-xs font-mono text-mute flex flex-wrap gap-x-2 gap-y-0.5">${metaParts.join(" • ")}</div>`
 					: "";
 				return `
 					<div class="font-bold text-primary leading-snug">${escapeHtml(data || "-")}</div>
@@ -290,13 +226,13 @@ async function createVendorsTable(data) {
 				const curr = escapeHtml(data || "-");
 				const term = escapeHtml(row.VND_TERM || "-");
 				const vtype = row.VND_TYPE2
-					? `<div class="text-[11px] font-mono text-mute">Type: ${escapeHtml(row.VND_TYPE2)}</div>`
+					? `<div class="text-xs font-mono text-mute">Type: ${escapeHtml(row.VND_TYPE2)}</div>`
 					: "";
 				return `
 					<div class="flex flex-col gap-1">
 						<div class="flex items-center gap-1.5">
-							<span class="badge badge-xs badge-outline border-primary text-primary font-mono font-bold">${curr}</span>
-							<span class="text-[11px] font-mono text-secondary">Term: <strong class="text-primary">${term}</strong></span>
+							<span class="badge badge-sm badge-outline border-primary text-primary font-mono font-bold">${curr}</span>
+							<span class="text-xs font-mono text-secondary">Term: <strong class="text-primary">${term}</strong></span>
 						</div>
 						${vtype}
 					</div>
@@ -317,18 +253,18 @@ async function createVendorsTable(data) {
 					.filter(Boolean)
 					.join(" ");
 				const originHtml = row.VND_ORIGIN
-					? `<div class="inline-flex items-center gap-1 mt-1 text-[11px] font-mono text-info font-semibold">
-							<span class="material-symbols-outlined text-[13px]">local_shipping</span>
+					? `<div class="inline-flex items-center gap-1 mt-1 text-xs font-mono text-info font-semibold">
+							<span class="material-symbols-outlined text-[14px]">local_shipping</span>
 							<span>Origin: ${escapeHtml(row.VND_ORIGIN)}</span>
 						</div>`
 					: "";
 				return `
 					<div class="flex items-center gap-1 font-bold text-primary">
-						<span class="material-symbols-outlined text-[14px] text-secondary shrink-0">location_on</span>
+						<span class="material-symbols-outlined text-[16px] text-secondary shrink-0">location_on</span>
 						<span>${escapeHtml(data || "-")}</span>
 					</div>
-					${cityState ? `<div class="text-[11px] text-secondary font-medium">${escapeHtml(cityState)}</div>` : ""}
-					${addr ? `<div class="text-[11px] text-mute truncate max-w-60" title="${escapeHtml(addr)}">${escapeHtml(addr)}</div>` : ""}
+					${cityState ? `<div class="text-xs text-secondary font-medium">${escapeHtml(cityState)}</div>` : ""}
+					${addr ? `<div class="text-xs text-mute truncate max-w-60" title="${escapeHtml(addr)}">${escapeHtml(addr)}</div>` : ""}
 					${originHtml}
 				`;
 			},
@@ -341,14 +277,14 @@ async function createVendorsTable(data) {
 				if (type !== "display")
 					return `${data || ""} ${row.VND_PHONE || ""}`;
 				const phone = row.VND_PHONE
-					? `<div class="flex items-center gap-1 font-mono text-[11px] text-mute mt-0.5">
-							<span class="material-symbols-outlined text-[13px]">call</span>
+					? `<div class="flex items-center gap-1 font-mono text-xs text-mute mt-0.5">
+							<span class="material-symbols-outlined text-[14px]">call</span>
 							<span>${escapeHtml(row.VND_PHONE)}</span>
 						</div>`
 					: "";
 				const fax = row.VND_FAX
-					? `<div class="flex items-center gap-1 font-mono text-[11px] text-mute">
-							<span class="material-symbols-outlined text-[13px]">fax</span>
+					? `<div class="flex items-center gap-1 font-mono text-xs text-mute">
+							<span class="material-symbols-outlined text-[14px]">fax</span>
 							<span>${escapeHtml(row.VND_FAX)}</span>
 						</div>`
 					: "";
@@ -365,17 +301,15 @@ async function createVendorsTable(data) {
 			className: "align-top py-3 text-center text-nowrap",
 			render: (data, type, row) => {
 				if (type !== "display") return data ?? "";
-				const regDate = row.VND_REGISTED
-					? dayjs(row.VND_REGISTED).format("DD MMM YYYY")
-					: "-";
+				const regDate = formatDateSafe(row.VND_REGISTED, "DD MMM YYYY");
 				const updDate = row.UPDATE_AT
-					? dayjs(row.UPDATE_AT).format("DD MMM YYYY")
+					? formatDateSafe(row.UPDATE_AT, "DD MMM YYYY")
 					: "";
 				return `
 					<div class="flex flex-col items-center gap-1">
-						${getStatusBadge(data)}
-						<span class="text-[10px] font-mono text-mute">Reg: ${escapeHtml(regDate)}</span>
-						${updDate ? `<span class="text-[10px] font-mono text-secondary">Upd: ${escapeHtml(updDate)}</span>` : ""}
+						${getVendorStatusBadge(data, { includeCreating: true })}
+						<span class="text-xs font-mono text-mute">Reg: ${escapeHtml(regDate)}</span>
+						${updDate ? `<span class="text-xs font-mono text-secondary">Upd: ${escapeHtml(updDate)}</span>` : ""}
 					</div>
 				`;
 			},
@@ -385,23 +319,16 @@ async function createVendorsTable(data) {
 			title: "Actions",
 			orderable: false,
 			searchable: false,
-			className: "align-top py-3 w-32",
+			className: "align-top py-3 w-36",
 			render: (data, type) => {
 				if (type !== "display") return data || "";
 				const code = encodeURIComponent(data || "");
 				return `
-					<div class="flex flex-col gap-1 items-stretch">
-						<a href="${process.env.APP_ENV}/vendors/detail/${code}"
-							class="btn btn-xs btn-primary font-bold flex items-center justify-center gap-1 text-nowrap">
-							<span class="material-symbols-outlined text-[14px]">visibility</span>
-							<span>View Profile</span>
-						</a>
-						<a href="${process.env.APP_ENV}/vendors/create?mode=U&code=${code}"
-							class="btn btn-xs btn-outline border-base-300 font-semibold flex items-center justify-center gap-1 text-nowrap">
-							<span class="material-symbols-outlined text-[13px]">edit_document</span>
-							<span>Cover Update</span>
-						</a>
-					</div>
+					<a href="${process.env.APP_ENV}/vendors/detail/${code}"
+						class="btn btn-sm btn-primary font-bold flex items-center justify-center gap-1 text-nowrap">
+						<span class="material-symbols-outlined text-[16px]">visibility</span>
+						<span>View Profile</span>
+					</a>
 				`;
 			},
 		},
@@ -443,16 +370,12 @@ export function applyAllFilters() {
 		if (groupDigit && !code.startsWith(groupDigit)) return false;
 		if (
 			country &&
-			String(row.VND_COUNTRY || "")
-				.trim()
-				.toUpperCase() !== country
+			String(row.VND_COUNTRY || "").trim().toUpperCase() !== country
 		)
 			return false;
 		if (
 			currency &&
-			String(row.VND_CURRENCY || "")
-				.trim()
-				.toUpperCase() !== currency
+			String(row.VND_CURRENCY || "").trim().toUpperCase() !== currency
 		)
 			return false;
 
@@ -506,31 +429,24 @@ export function applyAllFilters() {
 
 export function setActiveTab($tab) {
 	activeTab = $tab.data("filter-tab") || "ALL";
-	$(".vendor-status-tab").each(function () {
-		const $btn = $(this);
-		const isActive = $btn.is($tab);
-		$btn.toggleClass(
-			"text-primary font-bold border-primary",
-			isActive,
-		).toggleClass("text-mute font-semibold border-transparent", !isActive);
-	});
+	toggleTabButtons(".vendor-status-tab", $tab);
 	applyAllFilters();
 }
 
 export function resetAllFilters() {
 	$("#vendorSearchInput").val("");
-	$("#vendorGroupFilter").val("").trigger("change.select2");
-	$("#vendorCountryFilter").val("").trigger("change.select2");
-	$("#vendorCurrencyFilter").val("").trigger("change.select2");
+	clearSelect2("#vendorGroupFilter");
+	clearSelect2("#vendorCountryFilter");
+	clearSelect2("#vendorCurrencyFilter");
 	setActiveTab($('.vendor-status-tab[data-filter-tab="ALL"]'));
 }
 
 export async function reloadTable() {
 	const res = await getVendors();
-	allVendorsData = Array.isArray(res) ? res : res?.data || [];
+	allVendorsData = normalizeArray(res);
 
 	updateKpiAndTabs(allVendorsData);
-	populateFilterDropdowns(allVendorsData);
+	await populateFilterDropdowns(allVendorsData);
 
 	if (!table) {
 		await createVendorsTable(allVendorsData);
@@ -546,13 +462,12 @@ export async function exportApprovedList() {
 	}
 	let groups = [];
 	try {
-		const res = await getVendorGroups();
-		groups = Array.isArray(res) ? res : res?.data || [];
+		groups = normalizeArray(await getVendorGroups());
 	} catch {
 		groups = [];
 	}
 	await exportApprovedVendorList(data, groups, {
-		filename: `Approved_List_of_Suppliers_${dayjs().format("YYYYMMDD")}.xlsx`,
+		filename: `Approved_List_of_Suppliers_${formatDate(new Date(), "YYYYMMDD")}.xlsx`,
 	});
 }
 

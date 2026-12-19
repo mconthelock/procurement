@@ -1,4 +1,4 @@
-<!-- Section 4: General Information Vendor Data Table -->
+﻿<!-- Section 4: General Information Vendor Data Table -->
 <div class="bg-base-100 shadow-sm overflow-hidden border border-base-300">
     <!-- Table Header Status Bar -->
     <div
@@ -6,7 +6,7 @@
         <div class="flex items-center gap-space-md text-mute">
             <span>Active View: <strong class="text-primary font-mono" id="listActiveSummary">Loading Vendor records...</strong></span>
         </div>
-        <div class="flex items-center gap-2 text-mute font-mono text-[11px]">
+        <div class="flex items-center gap-2 text-mute font-mono text-xs">
             <span class="material-symbols-outlined text-[15px] text-secondary">lock</span>
             <span>Financial &amp; confidential fields hidden for General Users</span>
         </div>
@@ -14,6 +14,6 @@
 
     <!-- Responsive DataTable Container -->
     <div class="overflow-x-auto">
-        <table id="table" class="table table-xs w-full border-collapse text-left"></table>
+        <table id="table" class="table table-sm w-full border-collapse text-left"></table>
     </div>
 </div>

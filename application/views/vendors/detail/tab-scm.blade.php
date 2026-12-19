@@ -1,4 +1,4 @@
-<!-- Tab 3: E-SCM Portal Contacts (Read-Only) -->
+﻿<!-- Tab 3: E-SCM Portal Contacts (Read-Only) -->
 <div id="tab-scm" role="tabpanel"
     class="vendor-detail-panel tab-content hidden! p-space-lg space-y-space-md bg-base-100">
 
@@ -15,7 +15,7 @@
                 </p>
             </div>
         </div>
-        <button type="button" class="btn-open-group-from-scm btn btn-xs btn-outline border-primary bg-white text-primary shrink-0 gap-1">
+        <button type="button" class="btn-open-group-from-scm btn btn-sm btn-outline border-primary bg-white text-primary shrink-0 gap-1">
             <span class="material-symbols-outlined text-[13px]">link</span>
             <span>Manage Group</span>
         </button>
@@ -26,14 +26,14 @@
             class="px-space-md py-3 bg-base-200 border-b border-base-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-primary"></span>
-                <h2 class="text-xs font-bold uppercase tracking-wider text-primary">
-                    E-SCM Portal Contact Persons &amp; Accounts (รายชื่อผู้ใช้งานระบบ E-SCM)
+                <h2 class="text-sm font-bold uppercase tracking-wider text-primary">
+                    E-SCM Portal Contact Persons &amp; Accounts (เธฃเธฒเธขเธเธทเนเธญเธเธนเนเนเธเนเธเธฒเธเธฃเธฐเธเธ E-SCM)
                 </h2>
             </div>
             <div class="flex items-center gap-2">
-                <span class="badge badge-xs badge-ghost font-mono uppercase text-mute">Optional in Cover Sheet</span>
+                <span class="badge badge-sm badge-ghost font-mono uppercase text-mute">Optional in Cover Sheet</span>
                 <a href="{{ $_ENV['APP_ENV'] }}/Vendors/users"
-                    class="btn btn-xs btn-outline border-primary text-primary gap-1">
+                    class="btn btn-sm btn-outline border-primary text-primary gap-1">
                     <span class="material-symbols-outlined text-[13px]">open_in_new</span>
                     <span>Manage All Vendor Users</span>
                 </a>
@@ -52,7 +52,7 @@
                         <th class="text-center w-28">Status</th>
                     </tr>
                 </thead>
-                <tbody id="view-scm-users-container" class="divide-y divide-base-200 text-xs">
+                <tbody id="view-scm-users-container" class="divide-y divide-base-200 text-sm">
                     <tr>
                         <td colspan="6" class="py-6 text-center text-mute italic">
                             No E-SCM contact accounts registered for this vendor.

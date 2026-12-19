@@ -1,4 +1,4 @@
-<!-- Section 3: Group Tabs & Precision Filter Strip (Indirect & Subcontractor Only) -->
+﻿<!-- Section 3: Group Tabs & Precision Filter Strip (Indirect & Subcontractor Only) -->
 <div class="bg-base-100 border border-base-300 flex flex-col shadow-sm">
     <!-- Group Navigation Tabs -->
     <div class="flex items-center border-b border-base-200 overflow-x-auto px-space-md pt-2 gap-1" id="vendorListTabs">
@@ -6,25 +6,25 @@
             class="vendor-list-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-bold text-primary border-b-2 border-primary text-nowrap cursor-pointer"
             data-filter-tab="ALL" type="button">
             <span>All Vendors</span>
-            <span class="badge badge-xs badge-primary font-mono" data-count="ALL">0</span>
+            <span class="badge badge-sm badge-primary font-mono" data-count="ALL">0</span>
         </button>
         <button
             class="vendor-list-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors"
             data-filter-tab="INDIRECT" type="button">
             <span>Indirect</span>
-            <span class="badge badge-xs badge-info font-mono" data-count="INDIRECT">0</span>
+            <span class="badge badge-sm badge-info font-mono" data-count="INDIRECT">0</span>
         </button>
         <button
             class="vendor-list-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors"
             data-filter-tab="SUBCON" type="button">
             <span>Subcontractor</span>
-            <span class="badge badge-xs badge-warning font-mono" data-count="SUBCON">0</span>
+            <span class="badge badge-sm badge-warning font-mono" data-count="SUBCON">0</span>
         </button>
         <button
             class="vendor-list-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors"
             data-filter-tab="ACTIVE" type="button">
             <span>Active Only</span>
-            <span class="badge badge-xs badge-success font-mono" data-count="ACTIVE">0</span>
+            <span class="badge badge-sm badge-success font-mono" data-count="ACTIVE">0</span>
         </button>
     </div>
 
@@ -41,13 +41,13 @@
         </div>
         <div class="md:col-span-3">
             <select id="listCategoryFilter"
-                class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-xs focus:border-accent focus:outline-none">
+                class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-sm focus:border-accent focus:outline-none">
                 <option value="">All Categories</option>
             </select>
         </div>
         <div class="md:col-span-3">
             <select id="listCountryFilter"
-                class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-xs focus:border-accent focus:outline-none">
+                class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-sm focus:border-accent focus:outline-none">
                 <option value="">All Countries</option>
             </select>
         </div>
