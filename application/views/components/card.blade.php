@@ -4,19 +4,20 @@
     $icon = $icon ?? null;
     $badge = $badge ?? null;
     $badgeClass = $badgeClass ?? 'badge-neutral';
-    $borderTop = $borderTop ?? null;
+    $borderTop = $borderTop ?? '';
     $actions = $actions ?? null;
     $class = $class ?? '';
     $bodyClass = $bodyClass ?? '';
 
-    $borderTopClass = match ($borderTop) {
+    $borderTopMap = [
         'primary' => 'border-t-2 border-primary',
-        'error', 'danger' => 'border-t-2 border-error',
+        'error' => 'border-t-2 border-error',
+        'danger' => 'border-t-2 border-error',
         'warning' => 'border-t-2 border-warning',
         'success' => 'border-t-2 border-success',
         'secondary' => 'border-t-2 border-secondary',
-        default => '',
-    };
+    ];
+    $borderTopClass = $borderTopMap[$borderTop] ?? '';
 @endphp
 
 <!-- DaisyUI Standard Card Component -->

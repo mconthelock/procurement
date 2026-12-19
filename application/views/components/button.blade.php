@@ -10,23 +10,24 @@
     $disabled = $disabled ?? false;
     $class = $class ?? '';
 
-    $btnVariantClass = match($variant) {
+    $btnVariantMap = [
         'primary' => 'btn-primary',
         'secondary' => 'btn-secondary',
         'accent' => 'btn-accent',
-        'danger', 'error' => 'btn-error',
+        'danger' => 'btn-error',
+        'error' => 'btn-error',
         'ghost' => 'btn-ghost',
         'neutral' => 'btn-neutral',
         'outline' => 'btn-outline',
-        default => 'btn-outline'
-    };
+    ];
+    $btnVariantClass = $btnVariantMap[$variant] ?? 'btn-outline';
 
-    $btnSizeClass = match($size) {
+    $btnSizeMap = [
         'xs' => 'btn-xs',
         'md' => 'btn-md',
         'lg' => 'btn-lg',
-        default => 'btn-sm'
-    };
+    ];
+    $btnSizeClass = $btnSizeMap[$size] ?? 'btn-sm';
 
     $commonClass = "btn {$btnVariantClass} {$btnSizeClass} gap-1.5 {$class}";
 @endphp

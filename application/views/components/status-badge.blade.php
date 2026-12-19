@@ -4,30 +4,57 @@
     $dot = $dot ?? false;
     $size = $size ?? 'sm'; // xs, sm, md, lg
 
-    $sizeClass = match($size) {
+    $sizeMap = [
         'xs' => 'badge-xs text-[10px]',
         'md' => 'badge-md',
         'lg' => 'badge-lg',
-        default => 'badge-sm text-[11px]'
-    };
+    ];
+    $sizeClass = $sizeMap[$size] ?? 'badge-sm text-[11px]';
 
-    $badgeVariantClass = match($status) {
-        'error', 'danger', 'reject', 'critical', 'overdue' => 'badge-error',
-        'warning', 'pending', 'awaiting', 'in_production', 'review' => 'badge-warning',
-        'success', 'approved', 'delivered', 'completed', 'active', 'released' => 'badge-success',
+    $badgeVariantMap = [
+        'error' => 'badge-error',
+        'danger' => 'badge-error',
+        'reject' => 'badge-error',
+        'critical' => 'badge-error',
+        'overdue' => 'badge-error',
+        'warning' => 'badge-warning',
+        'pending' => 'badge-warning',
+        'awaiting' => 'badge-warning',
+        'in_production' => 'badge-warning',
+        'review' => 'badge-warning',
+        'success' => 'badge-success',
+        'approved' => 'badge-success',
+        'delivered' => 'badge-success',
+        'completed' => 'badge-success',
+        'active' => 'badge-success',
+        'released' => 'badge-success',
         'primary' => 'badge-primary',
-        'secondary', 'in_transit' => 'badge-secondary',
+        'secondary' => 'badge-secondary',
+        'in_transit' => 'badge-secondary',
         'info' => 'badge-info',
-        default => 'badge-neutral'
-    };
+    ];
+    $badgeVariantClass = $badgeVariantMap[$status] ?? 'badge-neutral';
 
-    $dotColorClass = match($status) {
-        'error', 'danger', 'reject', 'critical', 'overdue' => 'bg-error',
-        'warning', 'pending', 'awaiting', 'in_production', 'review' => 'bg-warning',
-        'success', 'approved', 'delivered', 'completed', 'active', 'released' => 'bg-success',
+    $dotColorMap = [
+        'error' => 'bg-error',
+        'danger' => 'bg-error',
+        'reject' => 'bg-error',
+        'critical' => 'bg-error',
+        'overdue' => 'bg-error',
+        'warning' => 'bg-warning',
+        'pending' => 'bg-warning',
+        'awaiting' => 'bg-warning',
+        'in_production' => 'bg-warning',
+        'review' => 'bg-warning',
+        'success' => 'bg-success',
+        'approved' => 'bg-success',
+        'delivered' => 'bg-success',
+        'completed' => 'bg-success',
+        'active' => 'bg-success',
+        'released' => 'bg-success',
         'primary' => 'bg-primary-content',
-        default => 'bg-base-content'
-    };
+    ];
+    $dotColorClass = $dotColorMap[$status] ?? 'bg-base-content';
 @endphp
 
 <span class="badge {{ $badgeVariantClass }} {{ $sizeClass }} font-mono font-bold uppercase tracking-wider gap-1">

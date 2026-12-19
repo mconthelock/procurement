@@ -13,27 +13,34 @@
     $link = $link ?? null;
     $linkText = $linkText ?? 'Review List';
 
-    $borderTopClass = match ($variant) {
+    $borderTopMap = [
         'primary' => 'border-t-2 border-primary',
-        'error', 'danger', 'reject' => 'border-t-2 border-error',
-        'warning', 'pending' => 'border-t-2 border-warning',
+        'error' => 'border-t-2 border-error',
+        'danger' => 'border-t-2 border-error',
+        'reject' => 'border-t-2 border-error',
+        'warning' => 'border-t-2 border-warning',
+        'pending' => 'border-t-2 border-warning',
         'success' => 'border-t-2 border-success',
         'secondary' => 'border-t-2 border-secondary',
-        default => 'border-t-2 border-base-300',
-    };
+    ];
+    $borderTopClass = $borderTopMap[$variant] ?? 'border-t-2 border-base-300';
 
-    $valueColorClass = match ($variant) {
-        'error', 'danger', 'reject' => 'text-error',
-        'warning', 'pending' => 'text-warning',
-        default => 'text-primary',
-    };
+    $valueColorMap = [
+        'error' => 'text-error',
+        'danger' => 'text-error',
+        'reject' => 'text-error',
+        'warning' => 'text-warning',
+        'pending' => 'text-warning',
+    ];
+    $valueColorClass = $valueColorMap[$variant] ?? 'text-primary';
 
-    $badgeClass = match ($badgeVariant) {
-        'warning', 'pending' => 'badge-warning',
+    $badgeClassMap = [
+        'warning' => 'badge-warning',
+        'pending' => 'badge-warning',
         'success' => 'badge-success',
         'neutral' => 'badge-neutral',
-        default => 'badge-error',
-    };
+    ];
+    $badgeClass = $badgeClassMap[$badgeVariant] ?? 'badge-error';
 @endphp
 
 <div
