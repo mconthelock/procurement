@@ -1,0 +1,15 @@
+module.exports = {
+	Budget_shell: "./assets/script/budget/shell-page.js",
+	Budget_dashboard: "./assets/script/budget/index.js",
+	Budget_categories: "./assets/script/budget/categories/index.js",
+	Budget_gl_mapping: "./assets/script/budget/gl-mapping/index.js",
+	Budget_cycles: "./assets/script/budget/cycles/index.js",
+	Budget_plans: "./assets/script/budget/plans/index.js",
+	Budget_plan_edit: "./assets/script/budget/plan-edit/index.js",
+	Budget_shared_pools: "./assets/script/budget/shared-pools/index.js",
+	Budget_transactions: "./assets/script/budget/transactions/index.js",
+	Budget_report_actual_vs_budget: "./assets/script/budget/reports/actual-vs-budget.js",
+	Budget_report_variance: "./assets/script/budget/reports/variance.js",
+	Budget_report_five_year: "./assets/script/budget/reports/five-year.js",
+	Budget_report_cash_flow: "./assets/script/budget/reports/cash-flow.js",
+};

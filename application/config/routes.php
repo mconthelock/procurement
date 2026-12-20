@@ -52,3 +52,18 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $route['default_controller'] = 'home';
 $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
+
+// Budget Management & Planning System
+$route['budget'] = 'budget/index';
+$route['budget/categories'] = 'budget/categories';
+$route['budget/gl-mapping'] = 'budget/gl_mapping';
+$route['budget/cycles'] = 'budget/cycles';
+$route['budget/plans'] = 'budget/plans';
+$route['budget/plans/(:any)/edit'] = 'budget/plan_edit/$1';
+$route['budget/forms/(:any)/(:any)/(:any)/(:any)/(:any)'] = 'budget/form_view/$1/$2/$3/$4/$5';
+$route['budget/shared-pools'] = 'budget/shared_pools';
+$route['budget/transactions'] = 'budget/transactions';
+$route['budget/reports/actual-vs-budget'] = 'budget/report_actual_vs_budget';
+$route['budget/reports/variance'] = 'budget/report_variance';
+$route['budget/reports/five-year'] = 'budget/report_five_year';
+$route['budget/reports/cash-flow'] = 'budget/report_cash_flow';
