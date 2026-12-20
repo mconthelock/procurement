@@ -70,7 +70,7 @@ class Budget extends MY_Controller {
             'Budget/plans',
             'plans',
             'Budget Plan List',
-            'รายการแผนงบประมาณ 5 ปี, เลขฟอร์มขออนุมัติ IEIBR_ และ Approved Snapshots แยกตามรอบ OB / MYR / FYR',
+            'รายการแผนงบประมาณ 5 ปี, เลขฟอร์มขออนุมัติ IEBGP_ และ Approved Snapshots แยกตามรอบ OB / MYR / FYR',
             'Budget_plans'
         );
     }
@@ -101,11 +101,11 @@ class Budget extends MY_Controller {
         $ref = implode('/', array_values($formKey));
         $this->breadcrumb->add('Budget Management', base_url('budget'));
         $this->breadcrumb->add('Budget Plan List', base_url('budget/plans'));
-        $this->breadcrumb->add('IEIBR Form ' . $ref);
+        $this->breadcrumb->add('IEBGP Form ' . $ref);
         $this->renderBudgetPage(
             'Budget/placeholder',
             'forms',
-            'Budget Approval Form (IEIBR_)',
+            'Budget Approval Form (IEBGP_)',
             'ตรวจสอบและอนุมัติเอกสารคำของบประมาณผ่าน Documents Form (' . $ref . ')',
             'Budget_shell',
             ['formKey' => $formKey, 'phaseNote' => 'Scheduled for Phase 8']

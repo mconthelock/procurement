@@ -69,13 +69,13 @@ export const CYCLE_META = {
 export const cycleBadge = (cycleType) =>
 	`<span class="badge badge-sm ${CYCLE_META[cycleType]?.cls || "badge-ghost"} font-mono font-bold">${escapeHtml(cycleType || "-")}</span>`;
 
-/** `[Pending Approval]` tag for IEIBR IN_REVIEW overlay rows in reports (spec §7.1). */
+/** `[Pending Approval]` tag for IEBGP IN_REVIEW overlay rows in reports (spec §7.1). */
 export const pendingTag = () => `<span class="badge badge-sm badge-warning badge-outline font-mono">[Pending Approval]</span>`;
 
-/** 5-field IEIBR composite key → "27/000101/26/2026/0003" */
+/** 5-field IEBGP composite key → "27/000101/26/2026/0003" */
 export const formKeyText = (k) => (k ? [k.nno, k.vorgno, k.cyear, k.cyear2, String(k.runno).padStart(4, "0")].join("/") : "—");
 
-/** 5-field IEIBR composite key → `/budget/forms/:nno/:vorgno/:cyear/:cyear2/:runno` */
+/** 5-field IEBGP composite key → `/budget/forms/:nno/:vorgno/:cyear/:cyear2/:runno` */
 export const formKeyPath = (k) =>
 	k ? ["forms", k.nno, k.vorgno, k.cyear, k.cyear2, k.runno].map(encodeURIComponent).join("/") : "";
 

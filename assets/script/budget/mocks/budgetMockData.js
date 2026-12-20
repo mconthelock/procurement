@@ -6,7 +6,7 @@
  * Collections mirror the conceptual data model (spec §8):
  *   org, glAccounts, categories (BUDGET_CATEGORY), cycles (BUDGET_CYCLE),
  *   plans (BUDGET_PLAN + BUDGET_LINE + BUDGET_PAYMENT_PLAN; APPROVED rows = published snapshot),
- *   forms (IEIBR_FORM + IEIBR_FORM_DETAIL + IEIBR_PAYMENT_PLAN), transactions (BUDGET_TRANSACTION),
+ *   forms (IEBGP_FORM + IEBGP_FORM_DETAIL + IEBGP_PAYMENT_PLAN), transactions (BUDGET_TRANSACTION),
  *   actuals (monthly actual per CC × leaf, used to lock MYR/FYR months), priorSpillover (FY-1 payments
  *   falling into current FY Apr–Jun for the cash-flow report).
  */
@@ -17,8 +17,8 @@ export const MOCK_SCHEMA_VERSION = 1;
 /** "Today" for the mock world: Dec 2026 = FY2026 M9. */
 export const MOCK_AS_OF = { fiscalYear: 2026, fiscalMonth: 9, date: "2026-12-20" };
 
-/** Documents Form number used for the budget approval form (IEIBR_). */
-export const IEIBR_FORM_NO = 27;
+/** Documents Form number used for the budget approval form (IEBGP_). */
+export const IEBGP_FORM_NO = 27;
 
 // ---------------------------------------------------------------- PRNG
 function mulberry32(seed) {
@@ -253,7 +253,7 @@ export function buildSeed() {
 	};
 
 	const makeKey = (fy) => ({
-		nno: IEIBR_FORM_NO,
+		nno: IEBGP_FORM_NO,
 		vorgno: "000101",
 		cyear: String(fy).slice(-2),
 		cyear2: String(fy),

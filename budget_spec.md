@@ -2,7 +2,7 @@
 
 **Version:** 1.6  
 **Last Updated:** 2026-12-20  
-**Status:** ✅ Requirements Complete (with Frontend Sitemap, `IEIBR_` Key Structure & Report Visibility Rules)
+**Status:** ✅ Requirements Complete (with Frontend Sitemap, `IEBGP_` Key Structure & Report Visibility Rules)
 
 ---
 
@@ -14,7 +14,7 @@
 - รองรับรอบการจัดทำและทบทวนงบประมาณปีละ 3 รอบ (`OB`, `MYR`, `FYR`) พร้อมเก็บ Snapshot เปรียบเทียบย้อนหลัง
 - รองรับหมวดหมู่งบประมาณแบบลำดับชั้น (รหัส 2 หลัก + หมวดย่อยไม่จำกัดชั้น) ที่แต่ละแผนกจัดการเองได้ และฝ่ายบัญชีผูกกับรหัสบัญชีกลาง (GL Account) แบบ `N:1`
 - รองรับทั้งหมวดหมู่เฉพาะแผนก, หมวดหมู่มาตรฐานที่ใช้ร่วมกัน (Shared Category Definition) และงบกองกลางที่ใช้ร่วมกันข้ามแผนก (Shared Pool)
-- เชื่อมสายการอนุมัติผ่านระบบ **Documents Form** (`@amec/webasset`) โดยแยกเก็บข้อมูลฟอร์มอนุมัติงบประมาณในกลุ่มตาราง Prefix **`IEIBR_`** (ใช้ Composite Key 5 ฟิลด์: `nno`, `vorgno`, `cyear`, `cyear2`, `runno`) และเชื่อมการจอง/ตัดงบกับระบบจัดซื้อ (**PR/PO**)
+- เชื่อมสายการอนุมัติผ่านระบบ **Documents Form** (`@amec/webasset`) โดยแยกเก็บข้อมูลฟอร์มอนุมัติงบประมาณในกลุ่มตาราง Prefix **`IEBGP_`** (ใช้ Composite Key 5 ฟิลด์: `nno`, `vorgno`, `cyear`, `cyear2`, `runno`) และเชื่อมการจอง/ตัดงบกับระบบจัดซื้อ (**PR/PO**)
 - รองรับการ Import/Export Excel และรายงานวิเคราะห์งบประมาณครบทุกมิติ
 
 ---
@@ -96,15 +96,15 @@
 
 ## 4. กระบวนการจัดทำและอนุมัติงบประมาณ (Budgeting Workflow & Approval)
 - **สายการอนุมัติ (Approval Flow):** เชื่อมต่อและใช้งานร่วมกับระบบ **Documents Form** (สร้างฟอร์มและวิ่งสายอนุมัติผ่าน `@amec/webasset`) ไม่สร้าง Approval Engine แยกใหม่
-- **การแยกเก็บข้อมูลฟอร์มอนุมัติ (`IEIBR_` Prefix & 5-Field Composite Key):**
-  - เมื่อสร้างฟอร์มขออนุมัติงบประมาณ (Approved Budget Form) ให้แยกเก็บข้อมูลของฟอร์ม (Header / รายการคำขอ / แผนจ่ายเงินตามรอบการอนุมัติ) ลงในกลุ่มตารางที่ใช้ Prefix **`IEIBR_`** (แยกออกจากตาราง Master / Active Budget หลัก)
-  - ตารางในกลุ่ม `IEIBR_*` ใช้ **Composite Key หลัก 5 ฟิลด์** ตามมาตรฐาน Documents Form ได้แก่:
+- **การแยกเก็บข้อมูลฟอร์มอนุมัติ (`IEBGP_` Prefix & 5-Field Composite Key):**
+  - เมื่อสร้างฟอร์มขออนุมัติงบประมาณ (Approved Budget Form) ให้แยกเก็บข้อมูลของฟอร์ม (Header / รายการคำขอ / แผนจ่ายเงินตามรอบการอนุมัติ) ลงในกลุ่มตารางที่ใช้ Prefix **`IEBGP_`** (แยกออกจากตาราง Master / Active Budget หลัก)
+  - ตารางในกลุ่ม `IEBGP_*` ใช้ **Composite Key หลัก 5 ฟิลด์** ตามมาตรฐาน Documents Form ได้แก่:
     1. `nno`
     2. `vorgno`
     3. `cyear`
     4. `cyear2`
     5. `runno`
-  - **การอัปเดตลงตารางจริง (Publish on Approval):** ข้อมูลจะถูกอัปเดต/บันทึกลงตารางจริง (`BUDGET_PLAN`, `BUDGET_LINE`, `BUDGET_PAYMENT_PLAN`) และสร้าง Snapshot ของรอบนั้น **เฉพาะเมื่อฟอร์มใน `IEIBR_*` ได้รับอนุมัติครบถ้วน (`Approved`) แล้วเท่านั้น** โดยอ้างอิงกลับไปยัง Composite Key 5 ฟิลด์ของฟอร์มต้นทาง
+  - **การอัปเดตลงตารางจริง (Publish on Approval):** ข้อมูลจะถูกอัปเดต/บันทึกลงตารางจริง (`BUDGET_PLAN`, `BUDGET_LINE`, `BUDGET_PAYMENT_PLAN`) และสร้าง Snapshot ของรอบนั้น **เฉพาะเมื่อฟอร์มใน `IEBGP_*` ได้รับอนุมัติครบถ้วน (`Approved`) แล้วเท่านั้น** โดยอ้างอิงกลับไปยัง Composite Key 5 ฟิลด์ของฟอร์มต้นทาง
 - **สถานะเอกสาร:** อ้างอิงสถานะจาก Documents Form (`Draft` → `Submitted / In Review` → `Approved (Locked)` หรือ `Rejected`)
 
 ---
@@ -140,7 +140,7 @@
 | **แอดมินระบบ (System Admin)** | ทั้งบริษัท | ตั้งค่าระบบ, จัดการสิทธิ์ผู้ใช้งาน และการเชื่อมต่อระบบ |
 
 ### 6.3 การเชื่อมต่อระบบภายนอกและเครื่องมือ (Integrations)
-1. **Documents Form (`@amec/webasset`):** สร้างฟอร์มเอกสารอนุมัติงบประมาณและเดิน Approval Flow โดยเก็บข้อมูลฟอร์มแยกในกลุ่มตาราง Prefix **`IEIBR_`** ที่ใช้ Composite Key 5 ฟิลด์ (`nno`, `vorgno`, `cyear`, `cyear2`, `runno`)
+1. **Documents Form (`@amec/webasset`):** สร้างฟอร์มเอกสารอนุมัติงบประมาณและเดิน Approval Flow โดยเก็บข้อมูลฟอร์มแยกในกลุ่มตาราง Prefix **`IEBGP_`** ที่ใช้ Composite Key 5 ฟิลด์ (`nno`, `vorgno`, `cyear`, `cyear2`, `runno`)
 2. **ระบบจัดซื้อ (Procurement PR/PO):** ตรวจสอบวงเงิน (YTD Warning), บันทึก Commitment, รับรู้ Actual และบันทึก Consumer ของ Shared Pool
 3. **Excel Import / Export:**
    - Export Template สำหรับกรอกแผน 5 ปี (`Y0–Y1` รายเดือนทั้งแผนใช้งบ, Payment Offset และแผนจ่ายเงิน, `Y2–Y4` รายปี) พร้อมโครงสร้างหมวดหมู่ของแผนก
@@ -153,8 +153,8 @@
 ### 7.1 กฎการแสดงผลข้อมูลในรายงาน (Report Data Visibility Rule)
 - **ค่าเริ่มต้น (Default — Approved Only):** รายงานทุกชุดจะดึงเฉพาะข้อมูลที่ได้รับอนุมัติแล้วจากตารางจริง (`BUDGET_PLAN` / `BUDGET_LINE` / `BUDGET_PAYMENT_PLAN`) เพื่อความถูกต้องของตัวเลขทางการ
 - **โหมด Preview รายการรออนุมัติ (`Include In Review` Toggle):**
-  - เปิดให้เฉพาะสิทธิ์ **ฝ่ายบัญชี (Accounting)** และ **ผู้บริหาร (Management)** สามารถกดเปิด Toggle เพื่อนำข้อมูลฟอร์มที่อยู่ระหว่างรออนุมัติ (สถานะ `IN_REVIEW` จากตาราง `IEIBR_*`) มารวมแสดงภาพรวมล่วงหน้าได้
-  - ข้อมูลที่ดึงมาจาก `IEIBR_*` ต้องแสดงป้ายกำกับชัดเจนว่าเป็นยอด **`[Pending Approval]`** และ **ไม่นับรวม** รายการที่เป็น `DRAFT` หรือ `REJECTED`
+  - เปิดให้เฉพาะสิทธิ์ **ฝ่ายบัญชี (Accounting)** และ **ผู้บริหาร (Management)** สามารถกดเปิด Toggle เพื่อนำข้อมูลฟอร์มที่อยู่ระหว่างรออนุมัติ (สถานะ `IN_REVIEW` จากตาราง `IEBGP_*`) มารวมแสดงภาพรวมล่วงหน้าได้
+  - ข้อมูลที่ดึงมาจาก `IEBGP_*` ต้องแสดงป้ายกำกับชัดเจนว่าเป็นยอด **`[Pending Approval]`** และ **ไม่นับรวม** รายการที่เป็น `DRAFT` หรือ `REJECTED`
 
 ### 7.2 รายงานหลัก 5 ชุด (รองรับ Dashboard และ Export Excel)
 1. **Budget vs. Commitment vs. Actual Report:** แสดงงบประมาณ, ยอดจองงบ, ยอดใช้จริง และงบคงเหลือ แบบรายเดือน / YTD / ทั้งปี กรองและรวมยอดได้ตาม Division, Department, Cost Center, หมวดหมู่งบประมาณ และรหัสบัญชี GL
@@ -169,18 +169,18 @@
 
 ```mermaid
 erDiagram
-    BUDGET_CYCLE ||--o{ IEIBR_FORM : "submits_in"
-    COST_CENTER ||--o{ IEIBR_FORM : "requests"
-    IEIBR_FORM ||--o{ IEIBR_FORM_DETAIL : "contains"
-    IEIBR_FORM_DETAIL ||--o{ IEIBR_PAYMENT_PLAN : "schedules_cash"
-    IEIBR_FORM ||--o| BUDGET_PLAN : "publishes_when_approved"
+    BUDGET_CYCLE ||--o{ IEBGP_FORM : "submits_in"
+    COST_CENTER ||--o{ IEBGP_FORM : "requests"
+    IEBGP_FORM ||--o{ IEBGP_FORM_DETAIL : "contains"
+    IEBGP_FORM_DETAIL ||--o{ IEBGP_PAYMENT_PLAN : "schedules_cash"
+    IEBGP_FORM ||--o| BUDGET_PLAN : "publishes_when_approved"
 
     BUDGET_CYCLE ||--o{ BUDGET_PLAN : "contains"
     COST_CENTER ||--o{ BUDGET_PLAN : "owns"
     BUDGET_PLAN ||--o{ BUDGET_LINE : "has"
     BUDGET_CATEGORY ||--o{ BUDGET_CATEGORY : "parent_of"
     BUDGET_CATEGORY }o--o| GL_ACCOUNT : "mapped_to (N:1)"
-    BUDGET_CATEGORY ||--o{ IEIBR_FORM_DETAIL : "targets (Leaf only)"
+    BUDGET_CATEGORY ||--o{ IEBGP_FORM_DETAIL : "targets (Leaf only)"
     BUDGET_CATEGORY ||--o{ BUDGET_LINE : "categorizes (Leaf only)"
     BUDGET_LINE ||--o{ BUDGET_PAYMENT_PLAN : "scheduled_for_cash"
     BUDGET_LINE ||--o{ BUDGET_TRANSACTION : "tracked_by"
@@ -193,7 +193,7 @@ erDiagram
         int locked_until_month
     }
 
-    IEIBR_FORM {
+    IEBGP_FORM {
         string nno "PK (Documents Form Key 1)"
         string vorgno "PK (Documents Form Key 2)"
         string cyear "PK (Documents Form Key 3)"
@@ -205,7 +205,7 @@ erDiagram
         string status "DRAFT | IN_REVIEW | APPROVED | REJECTED"
     }
 
-    IEIBR_FORM_DETAIL {
+    IEBGP_FORM_DETAIL {
         string nno "FK"
         string vorgno "FK"
         string cyear "FK"
@@ -218,7 +218,7 @@ erDiagram
         int payment_offset_months "Default Credit Term offset"
     }
 
-    IEIBR_PAYMENT_PLAN {
+    IEBGP_PAYMENT_PLAN {
         string nno "FK"
         string vorgno "FK"
         string cyear "FK"
@@ -242,11 +242,11 @@ erDiagram
 
     BUDGET_PLAN {
         string id
-        string src_nno "Ref IEIBR_FORM"
-        string src_vorgno "Ref IEIBR_FORM"
-        string src_cyear "Ref IEIBR_FORM"
-        string src_cyear2 "Ref IEIBR_FORM"
-        string src_runno "Ref IEIBR_FORM"
+        string src_nno "Ref IEBGP_FORM"
+        string src_vorgno "Ref IEBGP_FORM"
+        string src_cyear "Ref IEBGP_FORM"
+        string src_cyear2 "Ref IEBGP_FORM"
+        string src_runno "Ref IEBGP_FORM"
         boolean is_snapshot
     }
 
@@ -292,12 +292,12 @@ erDiagram
 | `/budget/gl-mapping` | **GL Account Mapping** | ฝ่ายบัญชีเท่านั้น | ตาราง Leaf Categories (กรองตัวที่ยังไม่ผูก GL ได้), เลือกผูก GL Account แบบ `N:1`, รองรับ Bulk Mapping |
 | `/budget/cycles` | **Budget Cycle & Roll-over** | ฝ่ายบัญชี / Admin | ตั้งค่าปีบัญชี (Apr–Mar), เปิด-ปิดรอบ `OB` / `MYR` / `FYR`, กำหนดเดือนที่ Lock Actual, ปุ่มสั่ง **Annual Roll-over** สำหรับรอบ OB ปีใหม่ |
 
-### 9.3 การวางแผนงบประมาณและอนุมัติ (Planning & `IEIBR_` Forms)
+### 9.3 การวางแผนงบประมาณและอนุมัติ (Planning & `IEBGP_` Forms)
 | Route | ชื่อหน้าจอ (View) | สิทธิ์ที่เข้าถึง | องค์ประกอบและฟังก์ชันหลัก |
 | :--- | :--- | :--- | :--- |
-| `/budget/plans` | **Budget Plan List** | แผนก / ฝ่าย / บัญชี | รายการแผนงบแยกตามปี, รอบ (`OB`/`MYR`/`FYR`), Cost Center, เลขฟอร์ม `IEIBR_` (`nno/vorgno/cyear/cyear2/runno`), สถานะเอกสาร, ปุ่มสร้างแผนใหม่ / ดู Snapshot |
-| `/budget/plans/:id/edit` | **5-Year Budget & Payment Workspace** | แผนก / Cost Center | หน้ากรอกงบหลัก: แท็บ `Y0 (รายเดือน)` / `Y1 (รายเดือน)` / `Y2–Y4 (รายปี)`, ตาราง Tree Auto-Rollup (กรอกเฉพาะ Leaf), Lock เดือน Actual ใน MYR/FYR, แสดง Reference Total (`Y2→Y1`), แผงตั้งค่า **Payment Offset & Manual Override**, ปุ่ม Export/Import Excel + Validation, ปุ่ม Save Draft / Submit (`IEIBR_`) |
-| `/budget/forms/:nno/:vorgno/:cyear/:cyear2/:runno` | **Approval Form View (`IEIBR_`)** | ผู้ขอ / ผู้อนุมัติ / บัญชี | แสดงสรุปคำขออนุมัติงบ + แผนจ่ายเงิน + เทียบยอดรอบก่อน, ฝังแถบ Approve/Reject/Comment ของ **Documents Form (`@amec/webasset`)** และประวัติการอนุมัติ |
+| `/budget/plans` | **Budget Plan List** | แผนก / ฝ่าย / บัญชี | รายการแผนงบแยกตามปี, รอบ (`OB`/`MYR`/`FYR`), Cost Center, เลขฟอร์ม `IEBGP_` (`nno/vorgno/cyear/cyear2/runno`), สถานะเอกสาร, ปุ่มสร้างแผนใหม่ / ดู Snapshot |
+| `/budget/plans/:id/edit` | **5-Year Budget & Payment Workspace** | แผนก / Cost Center | หน้ากรอกงบหลัก: แท็บ `Y0 (รายเดือน)` / `Y1 (รายเดือน)` / `Y2–Y4 (รายปี)`, ตาราง Tree Auto-Rollup (กรอกเฉพาะ Leaf), Lock เดือน Actual ใน MYR/FYR, แสดง Reference Total (`Y2→Y1`), แผงตั้งค่า **Payment Offset & Manual Override**, ปุ่ม Export/Import Excel + Validation, ปุ่ม Save Draft / Submit (`IEBGP_`) |
+| `/budget/forms/:nno/:vorgno/:cyear/:cyear2/:runno` | **Approval Form View (`IEBGP_`)** | ผู้ขอ / ผู้อนุมัติ / บัญชี | แสดงสรุปคำขออนุมัติงบ + แผนจ่ายเงิน + เทียบยอดรอบก่อน, ฝังแถบ Approve/Reject/Comment ของ **Documents Form (`@amec/webasset`)** และประวัติการอนุมัติ |
 
 ### 9.4 การติดตามงบกองกลางและรายการเคลื่อนไหว (Tracking)
 | Route | ชื่อหน้าจอ (View) | สิทธิ์ที่เข้าถึง | องค์ประกอบและฟังก์ชันหลัก |
@@ -306,7 +306,7 @@ erDiagram
 | `/budget/transactions` | **Budget Ledger (PR/PO)** | แผนก / ฝ่าย / บัญชี | ตารางรายการจองงบ (Commitment) และจ่ายจริง (Actual) จาก PR/PO/GR/INV แสดงยอดแปลง THB, Consumer Cost Center และ Flag แจ้งเตือนเกินงบ YTD |
 
 ### 9.5 รายงานและการวิเคราะห์ (Reports & Analytics)
-*(ทุกหน้ารายงานแสดงยอด `Approved` เป็นค่าเริ่มต้น และมี Toggle `Include In Review` ให้เฉพาะฝ่ายบัญชี/ผู้บริหารกด Preview ยอดรออนุมัติจาก `IEIBR_*` ได้พร้อมป้าย `[Pending Approval]`)*
+*(ทุกหน้ารายงานแสดงยอด `Approved` เป็นค่าเริ่มต้น และมี Toggle `Include In Review` ให้เฉพาะฝ่ายบัญชี/ผู้บริหารกด Preview ยอดรออนุมัติจาก `IEBGP_*` ได้พร้อมป้าย `[Pending Approval]`)*
 
 | Route | ชื่อหน้าจอ (View) | สิทธิ์ที่เข้าถึง | องค์ประกอบและฟังก์ชันหลัก |
 | :--- | :--- | :--- | :--- |
@@ -323,7 +323,7 @@ erDiagram
 | :--- | :--- | :--- | :--- |
 | 1 | โครงสร้างปีบัญชี ระยะเวลา รอบ OB/MYR/FYR และ Payment Plan | ✅ ครบถ้วน | สรุป 5 ปี, Actual Lock, Roll-over และ Payment Plan (Auto-Offset + Override) แล้ว |
 | 2 | โครงสร้างองค์กร ประเภทงบ GL Mapping และ Shared Pool | ✅ ครบถ้วน | สรุป Org 3 ชั้น, Tree ไม่จำกัด, GL N:1 และ Shared Pool แล้ว |
-| 3 | กระบวนการจัดทำ สายการอนุมัติ และตารางฟอร์ม `IEIBR_` | ✅ ครบถ้วน | ใช้ Documents Form (`@amec/webasset`) แยกเก็บใน `IEIBR_*` ด้วย Composite Key 5 ฟิลด์ (`nno`, `vorgno`, `cyear`, `cyear2`, `runno`) และ Publish ลงตารางจริงเมื่อ Approved |
+| 3 | กระบวนการจัดทำ สายการอนุมัติ และตารางฟอร์ม `IEBGP_` | ✅ ครบถ้วน | ใช้ Documents Form (`@amec/webasset`) แยกเก็บใน `IEBGP_*` ด้วย Composite Key 5 ฟิลด์ (`nno`, `vorgno`, `cyear`, `cyear2`, `runno`) และ Publish ลงตารางจริงเมื่อ Approved |
 | 4 | การติดตามยอดใช้จริง (Actual) การโอนงบ และการคุมวงเงิน | ✅ ครบถ้วน | PR/PO Commitment+Actual, Warning Mode (YTD), ปรับผ่าน MYR/FYR |
 | 5 | สิทธิ์ผู้ใช้งาน สกุลเงิน รายงาน และการเชื่อมต่อระบบอื่น | ✅ ครบถ้วน | THB, Roles Matrix, Excel Import/Export, รายงานหลัก 5 ชุด และกฎ Toggle `Include In Review` |
 | 6 | Frontend Sitemap, Routes & Views | ✅ ครบถ้วน | ออกแบบครบ 5 กลุ่มเมนู 13 หน้าจอ รองรับทุก Role |

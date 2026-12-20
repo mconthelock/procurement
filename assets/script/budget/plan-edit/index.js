@@ -245,7 +245,7 @@ function bindEvents() {
 	});
 	$(document).on("click", "#pe-save-btn", handleSaveDraft);
 
-	// Phase 7: Open Pre-Submit Review Modal & Submit IEIBR_ Approval Form
+	// Phase 7: Open Pre-Submit Review Modal & Submit IEBGP_ Approval Form
 	$(document).on("click", "#pe-submit-btn", () => {
 		if (!state.editable || !state.plan) return;
 		openSubmitModal({

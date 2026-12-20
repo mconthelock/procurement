@@ -1,10 +1,10 @@
-{{-- Section 5: Pre-Submit Review & IEIBR_ Approval Form Modal (Phase 7) --}}
+{{-- Section 5: Pre-Submit Review & IEBGP_ Approval Form Modal (Phase 7) --}}
 <dialog id="pe-submit-modal" class="modal">
     <div class="modal-box max-w-2xl bg-base-100 border border-base-300 border-t-4 border-t-accent p-0">
         <div class="px-space-md py-3 bg-primary text-white flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <span class="w-2 h-5 bg-accent inline-block"></span>
-                <h3 class="text-base font-bold uppercase tracking-wider">Pre-Submit Review — Documents Form (IEIBR_)</h3>
+                <h3 class="text-base font-bold uppercase tracking-wider">Pre-Submit Review — Documents Form (IEBGP_)</h3>
             </div>
             <button type="button" id="pe-sub-close" class="btn btn-sm btn-ghost text-white px-1" aria-label="Close">
                 <span class="material-symbols-outlined text-[20px]">close</span>
@@ -59,7 +59,7 @@
             </div>
 
             <div class="bg-base-200 border-l-4 border-l-info p-3 text-xs text-mute">
-                เมื่อกดยืนยัน ระบบจะสร้างเอกสารคำขออนุมัติในกลุ่มตาราง <strong class="font-mono text-primary">IEIBR_*</strong>
+                เมื่อกดยืนยัน ระบบจะสร้างเอกสารคำขออนุมัติในกลุ่มตาราง <strong class="font-mono text-primary">IEBGP_*</strong>
                 (Composite Key 5 ฟิลด์) ล็อก Draft เป็นสถานะ <strong class="font-mono text-primary">IN_REVIEW</strong>
                 และนำไปยังหน้าฟอร์มอนุมัติทันที
             </div>
@@ -68,7 +68,7 @@
                 <button type="button" id="pe-sub-cancel" class="btn btn-sm btn-outline">Cancel</button>
                 <button type="submit" id="pe-sub-confirm" class="btn btn-sm btn-accent gap-1.5">
                     <span class="material-symbols-outlined text-[18px]">send</span>
-                    <span>Confirm &amp; Submit (IEIBR_)</span>
+                    <span>Confirm &amp; Submit (IEBGP_)</span>
                 </button>
             </div>
         </form>

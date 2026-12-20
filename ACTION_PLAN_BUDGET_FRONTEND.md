@@ -24,8 +24,8 @@
    - Shared Categories: `DEPT`, `SHARED_DEF`, `SHARED_POOL` (open to all depts; tracks consumer Cost Center).
    - Currency: **THB only** (PR/PO FX displayed with THB converted amount).
    - Control: **Warning Mode (Soft Control)** against **YTD** cumulative budget. No mid-year transfer/supplement.
-   - Approval Form: **`IEIBR_`** tables using 5-field composite key (`nno`, `vorgno`, `cyear`, `cyear2`, `runno`) via `@amec/webasset` Documents Form.
-   - Reports: Default = `Approved` only; Accounting & Management have **`Include In Review`** toggle showing `IEIBR_*` `IN_REVIEW` items tagged `[Pending Approval]` (never `DRAFT`/`REJECTED`).
+   - Approval Form: **`IEBGP_`** tables using 5-field composite key (`nno`, `vorgno`, `cyear`, `cyear2`, `runno`) via `@amec/webasset` Documents Form.
+   - Reports: Default = `Approved` only; Accounting & Management have **`Include In Review`** toggle showing `IEBGP_*` `IN_REVIEW` items tagged `[Pending Approval]` (never `DRAFT`/`REJECTED`).
 3. **Agent Execution Rules:**
    - Inspect existing repo conventions (`AGENTS.md`, `rspack.config.js`, existing views/controllers) before creating files.
    - Complete 1 phase at a time, run build verification (`npm run build` / asset bundle check), and update checkboxes below.
@@ -46,10 +46,10 @@
   - `getDashboard`, `getCategories`, `saveCategory`, `getGlMappings`, `saveGlMapping`
   - `getCycles`, `saveCycle`, `triggerRollover`
   - `getPlans`, `getPlanDetail`, `savePlanDraft`, `exportPlanExcel`, `importPlanExcel`
-  - `createApprovalForm` (`IEIBR_`), `getApprovalForm`, `submitApprovalAction`
+  - `createApprovalForm` (`IEBGP_`), `getApprovalForm`, `submitApprovalAction`
   - `getSharedPools`, `getSharedPoolConsumers`, `getTransactions`
   - `getReportActualVsBudget`, `getReportVariance`, `getReportFiveYear`, `getReportCashFlow`
-- [x] Create `assets/js/budget/mocks/budgetMockData.js` & `budgetMockHandlers.js` with rich realistic seed data (3 Divisions, 6 Depts, 10 Cost Centers, 2-char main types `10`/`20`/`30`, 3–4 level category trees, Shared Pools, FY2026 `OB`/`MYR`/`FYR` snapshots, `IN_REVIEW` `IEIBR_` forms, PR/PO transactions with YTD warning).
+- [x] Create `assets/js/budget/mocks/budgetMockData.js` & `budgetMockHandlers.js` with rich realistic seed data (3 Divisions, 6 Depts, 10 Cost Centers, 2-char main types `10`/`20`/`30`, 3–4 level category trees, Shared Pools, FY2026 `OB`/`MYR`/`FYR` snapshots, `IN_REVIEW` `IEBGP_` forms, PR/PO transactions with YTD warning).
 - [x] Verify build passes and `/budget` renders shell layout with role switcher.
 
 ---
@@ -111,7 +111,7 @@
 **Goal:** Central hub for viewing, filtering, creating, and inspecting plans and snapshots.
 
 - [x] Build filter bar: Fiscal Year, Cycle (`OB` / `MYR` / `FYR`), Division/Dept/Cost Center (scoped by role), Status (`Draft` / `In Review` / `Approved` / `Rejected`).
-- [x] Build Plan List DataTable displaying Plan ID, Cycle, Cost Center, Total `Y0` Budget, `IEIBR_` Form Ref (`nno/vorgno/cyear/cyear2/runno`), Status badge, Last Updated.
+- [x] Build Plan List DataTable displaying Plan ID, Cycle, Cost Center, Total `Y0` Budget, `IEBGP_` Form Ref (`nno/vorgno/cyear/cyear2/runno`), Status badge, Last Updated.
 - [x] Add action buttons: **Edit Draft** (`/budget/plans/:id/edit`), **View Approval Form** (`/budget/forms/:nno/:vorgno/:cyear/:cyear2/:runno`), **View Approved Snapshot** (read-only).
 - [x] Add **Create New Plan** button (enabled when an open cycle exists for user's Cost Center).
 
@@ -138,34 +138,34 @@
 
 ---
 
-## Phase 7: Create & Submit Budget Approval Form — `IEIBR_` (`@amec/webasset`) [ISOLATED PHASE]
+## Phase 7: Create & Submit Budget Approval Form — `IEBGP_` (`@amec/webasset`) [ISOLATED PHASE]
 
-**Goal:** Dedicated phase to isolate approval form creation, `IEIBR_` payload mapping, and `@amec/webasset` Documents Form integration.
+**Goal:** Dedicated phase to isolate approval form creation, `IEBGP_` payload mapping, and `@amec/webasset` Documents Form integration.
 
-- [x] Create dedicated module `assets/js/budget/forms/ieibrFormBuilder.js`:
-  - Transform workspace plan state into normalized `IEIBR_` submission payload:
-    - `IEIBR_FORM` header (`fiscal_year`, `cycle_type`, `cost_center_id`, totals)
-    - `IEIBR_FORM_DETAIL` rows (Leaf categories, `Y0`–`Y4`, monthly/annual `budget_amount_thb`, `payment_offset_months`)
-    - `IEIBR_PAYMENT_PLAN` rows (`payment_fiscal_year`, `payment_fiscal_month`, `payment_amount_thb`, `is_manual_override`)
+- [x] Create dedicated module `assets/js/budget/forms/iebgpFormBuilder.js`:
+  - Transform workspace plan state into normalized `IEBGP_` submission payload:
+    - `IEBGP_FORM` header (`fiscal_year`, `cycle_type`, `cost_center_id`, totals)
+    - `IEBGP_FORM_DETAIL` rows (Leaf categories, `Y0`–`Y4`, monthly/annual `budget_amount_thb`, `payment_offset_months`)
+    - `IEBGP_PAYMENT_PLAN` rows (`payment_fiscal_year`, `payment_fiscal_month`, `payment_amount_thb`, `is_manual_override`)
 - [x] Build **Pre-Submit Review Modal** triggered from `/budget/plans/:id/edit`:
   - Show validation checklist (all required fields valid, GL unmapped warning if any, `Y1` vs. Reference Total summary, Payment Plan total reconciliation).
   - Show summary diff vs. previous approved cycle (e.g., `MYR` vs. `OB`, `FYR` vs. `MYR`).
   - Input for remarks/attachments required by Documents Form.
 - [x] Create `@amec/webasset` adapter (`assets/js/budget/services/webassetFormAdapter.js`):
-  - Wrap `createForm` call from `@amec/webasset` so mock mode generates a realistic 5-field composite key (`{ nno, vorgno, cyear, cyear2, runno }`) and saves to mock `IEIBR_*` tables via `budgetApi.createApprovalForm()`.
-  - Leave clear `TODO(API)` markers where real `@amec/webasset` `createForm` callback passes the 5 keys to the backend `POST /api/budget/forms/ieibr`.
+  - Wrap `createForm` call from `@amec/webasset` so mock mode generates a realistic 5-field composite key (`{ nno, vorgno, cyear, cyear2, runno }`) and saves to mock `IEBGP_*` tables via `budgetApi.createApprovalForm()`.
+  - Leave clear `TODO(API)` markers where real `@amec/webasset` `createForm` callback passes the 5 keys to the backend `POST /api/budget/forms/iebgp`.
 - [x] On submit success: lock draft editing, update status to `IN_REVIEW`, and redirect to `/budget/forms/:nno/:vorgno/:cyear/:cyear2/:runno`.
 
 ---
 
 ## Phase 8: Budget Approval Form View (`/budget/forms/:nno/:vorgno/:cyear/:cyear2/:runno`) — *[SKIPPED / MOVED TO `form` PROJECT]*
 
-**Goal:** Render submitted `IEIBR_` form for approvers and handle approval lifecycle. *(Deferred: Approval form UI will be implemented in the separate `form` project.)*
+**Goal:** Render submitted `IEBGP_` form for approvers and handle approval lifecycle. *(Deferred: Approval form UI will be implemented in the separate `form` project.)*
 
 - [~] Parse 5-field composite key (`nno`, `vorgno`, `cyear`, `cyear2`, `runno`) from route params and fetch via `budgetApi.getApprovalForm()`.
 - [~] Render read-only **Form Header** (5-field doc ref, Cost Center, FY, Cycle, Requester, Status badge) and **5-Year & Payment Plan Summary** (collapsible Tree Grid + Cash Flow preview).
 - [~] Embed **Approval Action Bar** (Approve / Reject with reason / Return to Draft) structured to plug into `@amec/webasset` Documents Form controls + Approval History timeline.
-- [~] In mock mode: clicking **Final Approve** simulates publishing `IEIBR_*` data into Active `BUDGET_PLAN` / `BUDGET_LINE` / `BUDGET_PAYMENT_PLAN` + Snapshot so Reports immediately reflect the approved numbers.
+- [~] In mock mode: clicking **Final Approve** simulates publishing `IEBGP_*` data into Active `BUDGET_PLAN` / `BUDGET_LINE` / `BUDGET_PAYMENT_PLAN` + Snapshot so Reports immediately reflect the approved numbers.
 
 ---
 
@@ -189,7 +189,7 @@
 
 - [x] Create reusable **Report Filter Bar** component (`assets/js/budget/components/reportFilterBar.js`):
   - Filters: Fiscal Year, Division / Dept / Cost Center (role-scoped), Main Type 2-char, GL Account.
-  - **`Include In Review` Toggle** (rendered ONLY for `ACCOUNTING` & `MANAGEMENT` roles): defaults `false` (`Approved Only`); when `true`, overlays `IEIBR_*` `IN_REVIEW` rows with `[Pending Approval]` badge (excludes `DRAFT` & `REJECTED`).
+  - **`Include In Review` Toggle** (rendered ONLY for `ACCOUNTING` & `MANAGEMENT` roles): defaults `false` (`Approved Only`); when `true`, overlays `IEBGP_*` `IN_REVIEW` rows with `[Pending Approval]` badge (excludes `DRAFT` & `REJECTED`).
   - **Export Excel** button on every report.
 - [x] Build `/budget/reports/actual-vs-budget` — Monthly / YTD / Annual view switcher + Chart + Drill-down table (Budget, Commitment, Actual, Available, % Used).
 - [x] Build `/budget/reports/variance` — Side-by-side Snapshot comparison (`OB` vs. `MYR` vs. `FYR` vs. `Actual`) with THB diff & % diff color coding.
@@ -207,8 +207,8 @@
 | `getGlMappings(params)` / `saveGlMapping(dto)` | `GET/PUT /api/budget/gl-mapping` | `mocks/budgetMockHandlers.js` |
 | `getCycles()` / `saveCycle(dto)` / `triggerRollover(fy)` | `GET/POST /api/budget/cycles`, `POST /api/budget/cycles/:fy/rollover` | `mocks/budgetMockHandlers.js` |
 | `getPlans(params)` / `getPlanDetail(id)` / `savePlanDraft(id, dto)` | `GET/POST/PUT /api/budget/plans` | `mocks/budgetMockHandlers.js` |
-| `createApprovalForm(ieibrPayload)` | `POST /api/budget/forms/ieibr` (+ `@amec/webasset` `createForm`) | `mocks/budgetMockHandlers.js` |
-| `getApprovalForm(keys)` / `submitApprovalAction(keys, dto)` | `GET/POST /api/budget/forms/ieibr/:nno/:vorgno/:cyear/:cyear2/:runno` | `mocks/budgetMockHandlers.js` |
+| `createApprovalForm(iebgpPayload)` | `POST /api/budget/forms/iebgp` (+ `@amec/webasset` `createForm`) | `mocks/budgetMockHandlers.js` |
+| `getApprovalForm(keys)` / `submitApprovalAction(keys, dto)` | `GET/POST /api/budget/forms/iebgp/:nno/:vorgno/:cyear/:cyear2/:runno` | `mocks/budgetMockHandlers.js` |
 | `getSharedPools(params)` / `getTransactions(params)` | `GET /api/budget/shared-pools`, `GET /api/budget/transactions` | `mocks/budgetMockHandlers.js` |
 | `getReport*(params)` | `GET /api/budget/reports/{actual-vs-budget,variance,five-year,cash-flow}` | `mocks/budgetMockHandlers.js` |
 

@@ -1,17 +1,17 @@
 /**
- * Phase 7: Pure IEIBR_ Approval Form Payload Builder & Pre-Submit Review Calculator.
+ * Phase 7: Pure IEBGP_ Approval Form Payload Builder & Pre-Submit Review Calculator.
  * Kept DOM-free so it can be unit tested directly in Node.
  */
 import { sum, effectivePaymentPlan } from "../utils/fiscalCalendar.js";
 
 /**
- * Transform workspace plan state into normalized `IEIBR_` submission payload:
- *   - header (`IEIBR_FORM`)
- *   - details (`IEIBR_FORM_DETAIL` — Leaf categories, Y0..Y4, monthly/annual amounts)
- *   - paymentPlans (`IEIBR_PAYMENT_PLAN` — payment_fiscal_year, payment_fiscal_month, amount, is_manual_override)
+ * Transform workspace plan state into normalized `IEBGP_` submission payload:
+ *   - header (`IEBGP_FORM`)
+ *   - details (`IEBGP_FORM_DETAIL` — Leaf categories, Y0..Y4, monthly/annual amounts)
+ *   - paymentPlans (`IEBGP_PAYMENT_PLAN` — payment_fiscal_year, payment_fiscal_month, amount, is_manual_override)
  * @param {{ plan:object, categories:Array<object>, remarks?:string, attachments?:Array<object> }} input
  */
-export function buildIeibrPayload({ plan, categories = [], remarks = "", attachments = [] }) {
+export function buildIebgpPayload({ plan, categories = [], remarks = "", attachments = [] }) {
 	const leafSet = new Set(categories.filter((c) => c.isLeaf).map((c) => c.id));
 	const leafLines = (plan.lines || []).filter((l) => leafSet.size === 0 || leafSet.has(l.categoryId));
 

@@ -15,7 +15,7 @@ export const USE_MOCK = process.env.BUDGET_USE_MOCK !== "false";
 const BASE = `${process.env.APP_API}`;
 
 /**
- * @typedef {{ nno:number|string, vorgno:string, cyear:string, cyear2:string, runno:number|string }} IeibrKey
+ * @typedef {{ nno:number|string, vorgno:string, cyear:string, cyear2:string, runno:number|string }} IebgpKey
  * @typedef {{ fiscalYear?:number, divisionId?:string, deptId?:string, costCenterId?:string }} OrgQuery
  * @typedef {{ categoryId:string, y0:number[], y1:number[], y2:number, y3:number, y4:number,
  *   y1RefTotal:number|null, paymentOffset:0|1|2|3,
@@ -103,13 +103,13 @@ export const exportPlanExcel = (id) => request("GET", `/budget/plans/${encodeURI
 /** `POST /budget/plans/:id/import` → `{ valid, errors[], lines[] }` (server-side validation) */
 export const importPlanExcel = (id, dto) => request("POST", `/budget/plans/${encodeURIComponent(id)}/import`, { data: dto });
 
-// ---- IEIBR_ approval forms (Documents Form)
-/** `POST /budget/forms/ieibr` @param {{ planId:string, key?:IeibrKey, header?:object, lines:BudgetLineDto[], paymentPlans?:object[], remarks?:string }} payload */
-export const createApprovalForm = (payload) => request("POST", "/budget/forms/ieibr", { data: payload });
-/** `GET /budget/forms/ieibr/:nno/:vorgno/:cyear/:cyear2/:runno` @param {IeibrKey} keys */
-export const getApprovalForm = (keys) => request("GET", `/budget/forms/ieibr/${keyPath(keys)}`);
-/** `POST /budget/forms/ieibr/:nno/:vorgno/:cyear/:cyear2/:runno` @param {IeibrKey} keys @param {{ action:'APPROVE'|'REJECT'|'RETURN', comment?:string }} dto */
-export const submitApprovalAction = (keys, dto) => request("POST", `/budget/forms/ieibr/${keyPath(keys)}`, { data: dto });
+// ---- IEBGP_ approval forms (Documents Form)
+/** `POST /budget/forms/iebgp` @param {{ planId:string, key?:IebgpKey, header?:object, lines:BudgetLineDto[], paymentPlans?:object[], remarks?:string }} payload */
+export const createApprovalForm = (payload) => request("POST", "/budget/forms/iebgp", { data: payload });
+/** `GET /budget/forms/iebgp/:nno/:vorgno/:cyear/:cyear2/:runno` @param {IebgpKey} keys */
+export const getApprovalForm = (keys) => request("GET", `/budget/forms/iebgp/${keyPath(keys)}`);
+/** `POST /budget/forms/iebgp/:nno/:vorgno/:cyear/:cyear2/:runno` @param {IebgpKey} keys @param {{ action:'APPROVE'|'REJECT'|'RETURN', comment?:string }} dto */
+export const submitApprovalAction = (keys, dto) => request("POST", `/budget/forms/iebgp/${keyPath(keys)}`, { data: dto });
 
 // ---- Tracking
 /** `GET /budget/shared-pools` */

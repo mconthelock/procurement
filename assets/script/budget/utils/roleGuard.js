@@ -21,7 +21,7 @@ export const PAGES = {
 	cycles: { section: "master", path: "cycles", title: "Budget Cycle & Roll-over", icon: "event_repeat", roles: ["ACCOUNTING", "ADMIN"] },
 	plans: { section: "planning", path: "plans", title: "Budget Plan List", icon: "list_alt", roles: ["DEPT", "DIVISION", "ACCOUNTING", "ADMIN"] },
 	"plan-edit": { section: "planning", path: "plans", title: "5-Year Budget & Payment Workspace", icon: "table_chart", roles: ["DEPT", "DIVISION", "ACCOUNTING", "ADMIN"], hidden: true },
-	forms: { section: "planning", path: "plans", title: "Approval Form (IEIBR_)", icon: "approval", roles: ALL, hidden: true },
+	forms: { section: "planning", path: "plans", title: "Approval Form (IEBGP_)", icon: "approval", roles: ALL, hidden: true },
 	"shared-pools": { section: "tracking", path: "shared-pools", title: "Shared Pool Monitor", icon: "groups", roles: ALL },
 	transactions: { section: "tracking", path: "transactions", title: "Budget Ledger (PR/PO)", icon: "receipt_long", roles: ["DEPT", "DIVISION", "ACCOUNTING", "ADMIN"] },
 	"report-actual-vs-budget": { section: "reports", path: "reports/actual-vs-budget", title: "Budget vs. Actual", icon: "bar_chart", roles: ALL },

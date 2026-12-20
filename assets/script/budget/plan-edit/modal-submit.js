@@ -1,12 +1,12 @@
 /**
- * Phase 7: Pre-Submit Review Modal controller for creating & submitting `IEIBR_` forms.
+ * Phase 7: Pre-Submit Review Modal controller for creating & submitting `IEBGP_` forms.
  */
 import { showMessage, showErrorMessage } from "@amec/webasset/utils";
 import { escapeHtml } from "../../utils.js";
 import { budgetUrl } from "../shell.js";
 import { getCurrentUser } from "../utils/roleGuard.js";
 import { formatTHB, varianceCell, formKeyText, formKeyPath } from "../utils/formatters.js";
-import { buildIeibrPayload, buildPreSubmitReview } from "../forms/ieibrFormBuilder.js";
+import { buildIebgpPayload, buildPreSubmitReview } from "../forms/iebgpFormBuilder.js";
 import { submitBudgetApprovalForm } from "../services/webassetFormAdapter.js";
 
 let currentState = null;
@@ -95,7 +95,7 @@ export function bindSubmitModalEvents() {
 					type: f.type,
 				}));
 
-				const ieibrPayload = buildIeibrPayload({
+				const iebgpPayload = buildIebgpPayload({
 					plan: currentState.plan,
 					categories: currentState.categories,
 					remarks: $("#pe-sub-remarks").val() || "",
@@ -103,13 +103,13 @@ export function bindSubmitModalEvents() {
 				});
 
 				const res = await submitBudgetApprovalForm({
-					ieibrPayload,
+					iebgpPayload,
 					user: getCurrentUser(),
 				});
 
 				closeModal();
 				onSubmittedCb?.(res);
-				showMessage(`Submitted IEIBR_ Form ${formKeyText(res.key)} (IN_REVIEW).`, "success");
+				showMessage(`Submitted IEBGP_ Form ${formKeyText(res.key)} (IN_REVIEW).`, "success");
 				window.location.href = budgetUrl(formKeyPath(res.key));
 			} catch (err) {
 				showErrorMessage(err.message);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { setCurrentUser } from "../../assets/script/budget/utils/roleGuard.js";
 import { mockRequest, resetMockDb } from "../../assets/script/budget/mocks/budgetMockHandlers.js";
 
-test("Phase 5 Plan List: role scoping, filters, IEIBR form refs, and Create New Plan", async () => {
+test("Phase 5 Plan List: role scoping, filters, IEBGP form refs, and Create New Plan", async () => {
 	resetMockDb();
 
 	// 1. ACCOUNTING sees all plans across all cost centers and can filter by status/cycle
@@ -14,7 +14,7 @@ test("Phase 5 Plan List: role scoping, filters, IEIBR form refs, and Create New 
 	const inReview = (await mockRequest("GET", "/budget/plans", { query: { status: "IN_REVIEW" }, latency: false })).data;
 	assert.ok(inReview.length >= 1);
 	inReview.forEach((p) => {
-		assert.ok(p.formKey?.nno && p.formKey?.runno, "IN_REVIEW plan must carry 5-field IEIBR formKey");
+		assert.ok(p.formKey?.nno && p.formKey?.runno, "IN_REVIEW plan must carry 5-field IEBGP formKey");
 	});
 
 	// 2. DEPT user on CC3202 (D-IT) can create a new FYR plan in the open cycle

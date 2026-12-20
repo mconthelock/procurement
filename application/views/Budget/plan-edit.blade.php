@@ -27,7 +27,7 @@
             {{-- Section 4: Excel Import & Validation Modal --}}
             @include('Budget/plan-edit/modal-import')
 
-            {{-- Section 5: Pre-Submit Review & IEIBR_ Approval Form Modal --}}
+            {{-- Section 5: Pre-Submit Review & IEBGP_ Approval Form Modal --}}
             @include('Budget/plan-edit/modal-submit')
         </div>
     </main>

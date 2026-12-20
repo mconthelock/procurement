@@ -1,6 +1,6 @@
 /**
  * Phase 5: Budget Plan List (/budget/plans)
- * Filterable hub for 5-year budget plans, IEIBR_ approval forms, and approved snapshots.
+ * Filterable hub for 5-year budget plans, IEBGP_ approval forms, and approved snapshots.
  */
 import "@amec/webasset/css/dataTable.min.css";
 import { createTable } from "@amec/webasset/dataTable";

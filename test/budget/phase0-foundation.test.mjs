@@ -68,7 +68,7 @@ test("mockHandlers: end-to-end seed data, role scoping, Include In Review, and r
 	assert.equal(deptReport.data.includeInReview, false);
 	assert.equal(deptReport.data.rows.some((r) => r.pending), false);
 
-	// ACCOUNTING sees all 10 cost centers and can preview IEIBR IN_REVIEW rows
+	// ACCOUNTING sees all 10 cost centers and can preview IEBGP IN_REVIEW rows
 	setCurrentUser({ empno: "24001", name: "Accounting", role: "ACCOUNTING", divisionId: "DIV-CORP", deptId: null, costCenterId: null });
 	const accDash = await mockRequest("GET", "/budget/dashboard", { latency: false });
 	assert.equal(accDash.data.planCount, 10);

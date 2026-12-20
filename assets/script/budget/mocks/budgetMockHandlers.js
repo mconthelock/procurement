@@ -7,7 +7,7 @@
  * Response envelope (same as planned NestJS API): `{ status: true, data }`; errors throw
  * `{ status:false, code, message, httpStatus }`.
  */
-import { buildSeed, applicableLeaves, leafIds, MOCK_SCHEMA_VERSION, IEIBR_FORM_NO } from "./budgetMockData.js";
+import { buildSeed, applicableLeaves, leafIds, MOCK_SCHEMA_VERSION, IEBGP_FORM_NO } from "./budgetMockData.js";
 import { getCurrentUser, inScope, can } from "../utils/roleGuard.js";
 import { sum, sumYtd, effectivePaymentPlan, HORIZON_KEYS } from "../utils/fiscalCalendar.js";
 
@@ -98,7 +98,7 @@ function activePlans(fy) {
 	return [...map.values()];
 }
 
-/** IEIBR_* IN_REVIEW forms (never DRAFT/REJECTED) — for the `Include In Review` preview (spec §7.1). */
+/** IEBGP_* IN_REVIEW forms (never DRAFT/REJECTED) — for the `Include In Review` preview (spec §7.1). */
 const inReviewForms = (fy) => db.forms.filter((f) => f.fiscalYear === fy && f.status === "IN_REVIEW");
 
 const txOf = (fy) => db.transactions.filter((t) => t.fiscalYear === fy);
@@ -579,14 +579,14 @@ H["POST /budget/plans/:id/import"] = ({ user, params, body }) => {
 	return { valid: errors.length === 0, errors, lines };
 };
 
-// ---- IEIBR_ approval forms
-H["POST /budget/forms/ieibr"] = ({ user, body }) => {
+// ---- IEBGP_ approval forms
+H["POST /budget/forms/iebgp"] = ({ user, body }) => {
 	requireCap(user, "submitPlan");
 	const plan = db.plans.find((p) => p.id === body.planId);
 	if (!plan) fail(404, "NOT_FOUND", "Plan not found.");
 	if (!planEditable(user, plan)) fail(403, "NOT_EDITABLE", "Plan cannot be submitted.");
 	db.seq.runno += 1;
-	const key = body.key || { nno: IEIBR_FORM_NO, vorgno: "000101", cyear: String(plan.fiscalYear).slice(-2), cyear2: String(plan.fiscalYear), runno: db.seq.runno };
+	const key = body.key || { nno: IEBGP_FORM_NO, vorgno: "000101", cyear: String(plan.fiscalYear).slice(-2), cyear2: String(plan.fiscalYear), runno: db.seq.runno };
 	const form = {
 		key,
 		planId: plan.id,
@@ -617,9 +617,9 @@ H["POST /budget/forms/ieibr"] = ({ user, body }) => {
 
 const findForm = (p) => db.forms.find((f) => sameKey(f.key, p));
 
-H["GET /budget/forms/ieibr/:nno/:vorgno/:cyear/:cyear2/:runno"] = ({ user, params }) => {
+H["GET /budget/forms/iebgp/:nno/:vorgno/:cyear/:cyear2/:runno"] = ({ user, params }) => {
 	const form = findForm(params);
-	if (!form) fail(404, "NOT_FOUND", "IEIBR form not found.");
+	if (!form) fail(404, "NOT_FOUND", "IEBGP form not found.");
 	if (!inScope(user, form)) fail(403, "FORBIDDEN", "Form is outside your scope.");
 	const plan = db.plans.find((p) => p.id === form.planId);
 	const prev = plan ? previousApproved(plan) : null;
@@ -632,9 +632,9 @@ H["GET /budget/forms/ieibr/:nno/:vorgno/:cyear/:cyear2/:runno"] = ({ user, param
 	};
 };
 
-H["POST /budget/forms/ieibr/:nno/:vorgno/:cyear/:cyear2/:runno"] = ({ user, params, body }) => {
+H["POST /budget/forms/iebgp/:nno/:vorgno/:cyear/:cyear2/:runno"] = ({ user, params, body }) => {
 	const form = findForm(params);
-	if (!form) fail(404, "NOT_FOUND", "IEIBR form not found.");
+	if (!form) fail(404, "NOT_FOUND", "IEBGP form not found.");
 	requireCap(user, "approveForm");
 	if (form.status !== "IN_REVIEW") fail(409, "INVALID_STATE", `Form is ${form.status}.`);
 	const plan = db.plans.find((p) => p.id === form.planId);
@@ -645,7 +645,7 @@ H["POST /budget/forms/ieibr/:nno/:vorgno/:cyear/:cyear2/:runno"] = ({ user, para
 	if (action === "APPROVE") {
 		form.currentStep += 1;
 		if (form.currentStep >= form.approvalSteps.length || body.final) {
-			// Publish IEIBR_* → BUDGET_PLAN / BUDGET_LINE / BUDGET_PAYMENT_PLAN + snapshot (spec §4).
+			// Publish IEBGP_* → BUDGET_PLAN / BUDGET_LINE / BUDGET_PAYMENT_PLAN + snapshot (spec §4).
 			form.status = "APPROVED";
 			if (plan) {
 				Object.assign(plan, { status: "APPROVED", isSnapshot: true, lines: clone(form.lines), publishedAt: nowIso(), updatedAt: nowIso() });
@@ -742,7 +742,7 @@ H["GET /budget/transactions"] = ({ user, query }) => {
 		.sort((a, b) => b.date.localeCompare(a.date));
 };
 
-// ---- Reports (default Approved only; includeInReview overlays IEIBR_ IN_REVIEW for ACCOUNTING/MANAGEMENT)
+// ---- Reports (default Approved only; includeInReview overlays IEBGP_ IN_REVIEW for ACCOUNTING/MANAGEMENT)
 function reportBase(user, query) {
 	const fy = Number(query.fiscalYear) || db.asOf.fiscalYear;
 	const includeInReview = !!query.includeInReview && can(user, "previewInReview");
@@ -770,7 +770,7 @@ H["GET /budget/reports/actual-vs-budget"] = ({ user, query }) => {
 			f.lines.forEach((l) => {
 				const meta = lineMeta(f.costCenterId, l.categoryId);
 				if (!filt(meta)) return;
-				rows.push({ ...meta, source: "IEIBR_IN_REVIEW", cycleType: f.cycleType, formKey: f.key, pending: true, budget: [...l.y0], commitment: Array(12).fill(0), actual: Array(12).fill(0) });
+				rows.push({ ...meta, source: "IEBGP_IN_REVIEW", cycleType: f.cycleType, formKey: f.key, pending: true, budget: [...l.y0], commitment: Array(12).fill(0), actual: Array(12).fill(0) });
 			}),
 		);
 	}

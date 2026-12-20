@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildIeibrPayload, buildPreSubmitReview } from "../../assets/script/budget/forms/ieibrFormBuilder.js";
+import { buildIebgpPayload, buildPreSubmitReview } from "../../assets/script/budget/forms/iebgpFormBuilder.js";
 import { setCurrentUser } from "../../assets/script/budget/utils/roleGuard.js";
 import { mockRequest, resetMockDb } from "../../assets/script/budget/mocks/budgetMockHandlers.js";
 
-test("Phase 7 IEIBR_ Submit: payload builder, pre-submit review, 5-field key generation, and draft lock", async () => {
+test("Phase 7 IEBGP_ Submit: payload builder, pre-submit review, 5-field key generation, and draft lock", async () => {
 	resetMockDb();
 	setCurrentUser({ empno: "24101", name: "R&D Lab", role: "DEPT", divisionId: "DIV-ENG", deptId: "D-RND", costCenterId: "CC1102" });
 
@@ -22,8 +22,8 @@ test("Phase 7 IEIBR_ Submit: payload builder, pre-submit review, 5-field key gen
 	assert.ok(review.checklist.length >= 3);
 	assert.equal(review.comparison?.prevCycle, "MYR FY2026");
 
-	// 2. Build normalized IEIBR_ payload (header, details, paymentPlans)
-	const payload = buildIeibrPayload({
+	// 2. Build normalized IEBGP_ payload (header, details, paymentPlans)
+	const payload = buildIebgpPayload({
 		plan: detail.plan,
 		categories: detail.categories,
 		remarks: "FYR submission for R&D Lab",
@@ -38,8 +38,8 @@ test("Phase 7 IEIBR_ Submit: payload builder, pre-submit review, 5-field key gen
 	assert.ok(payload.paymentPlans.length > 0);
 	assert.ok(payload.paymentPlans.some((p) => p.is_manual_override === true));
 
-	// 3. Submit to mock IEIBR_ endpoint → generates 5-field composite key and locks draft
-	const submitted = (await mockRequest("POST", "/budget/forms/ieibr", { body: payload, latency: false })).data;
+	// 3. Submit to mock IEBGP_ endpoint → generates 5-field composite key and locks draft
+	const submitted = (await mockRequest("POST", "/budget/forms/iebgp", { body: payload, latency: false })).data;
 	assert.equal(submitted.status, "IN_REVIEW");
 	const { nno, vorgno, cyear, cyear2, runno } = submitted.key;
 	assert.ok(nno && vorgno && cyear && cyear2 && runno);
@@ -50,7 +50,7 @@ test("Phase 7 IEIBR_ Submit: payload builder, pre-submit review, 5-field key gen
 	assert.equal(afterPlan.editable, false);
 
 	// Form is retrievable by 5-field composite key
-	const fetchedForm = (await mockRequest("GET", `/budget/forms/ieibr/${nno}/${vorgno}/${cyear}/${cyear2}/${runno}`, { latency: false })).data;
+	const fetchedForm = (await mockRequest("GET", `/budget/forms/iebgp/${nno}/${vorgno}/${cyear}/${cyear2}/${runno}`, { latency: false })).data;
 	assert.equal(fetchedForm.form.status, "IN_REVIEW");
 	assert.equal(fetchedForm.form.remarks, "FYR submission for R&D Lab");
 });

@@ -20,7 +20,7 @@ test("Phase 10 Reports: all 4 reports, Include In Review visibility rules, and C
 	assert.equal(deptVar.includeInReview, false);
 	deptVar.rows.forEach((r) => assert.equal(Object.keys(r.pending || {}).length, 0));
 
-	// 2. MANAGEMENT & ACCOUNTING: default Approved Only, toggle Include In Review overlays IEIBR_ IN_REVIEW (never DRAFT/REJECTED)
+	// 2. MANAGEMENT & ACCOUNTING: default Approved Only, toggle Include In Review overlays IEBGP_ IN_REVIEW (never DRAFT/REJECTED)
 	setCurrentUser({ empno: "24000", name: "Management", role: "MANAGEMENT", divisionId: "DIV-CORP", deptId: null, costCenterId: null });
 
 	const avbDefault = (await mockRequest("GET", "/budget/reports/actual-vs-budget", { query: { fiscalYear: 2026 }, latency: false })).data;
