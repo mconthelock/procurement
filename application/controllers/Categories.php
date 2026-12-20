@@ -2,28 +2,25 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Categories extends MY_Controller {
+    public function __construct() {
+        parent::__construct();
+    }
+
     public function index() {
-        $permission = $_GET['permission'] ?? 'EDIT';
+        $this->breadcrumb->add('Categories');
         $this->views('Categories/index', [
-            'title' => 'Category Management',
-            'permission' =>  $permission
+            'title' => 'categories',
         ]);
     }
 
-    public function create($permission='') {
+    public function detail($id = '') {
+        $decodedId = urldecode($id);
+        $this->breadcrumb->add('Categories', base_url('Categories'));
+        $this->breadcrumb->add($decodedId !== '' ? 'Category Detail' : 'New Category');
         $this->views('Categories/detail', [
-            'title' => 'Add New Category',
-            'mode' => 'create',
-            'permission' =>  $permission
-        ]);
-    }
-
-    public function detail($id,$permission) {
-        $this->views('Categories/detail', [
-            'title' => 'Edit Category',
-            'mode' => 'edit',
-            'id' => $id,
-            'permission' => $permission
+            'id' => $decodedId,
+            'mode' => $decodedId !== '' ? 'edit' : 'create',
+            'title' => 'categories',
         ]);
     }
 }

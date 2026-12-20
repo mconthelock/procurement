@@ -1,175 +1,226 @@
-import "@amec/webasset/css/dataTable.min.css";
-
+import $ from "jquery";
+import { defaultExcel, exportExcel } from "@amec/webasset/excel";
 import { showLoader } from "@amec/webasset/preloader";
-import { showMessage } from "@amec/webasset/utils";
-import { currentUser } from "@amec/webasset/api/amec";
-import { createBtn, activatedBtnRow } from "@amec/webasset/components/buttons";
-import { createTable } from "@amec/webasset/dataTable";
-import { tableOpt } from "../utils.js";
 import {
-	getProducts,
-	getTemplate,
-	exportExcel,
-	getCategories,
-} from "../service/index.js";
-import { extractDataForExport } from "./excel-data.js";
+	showMessage,
+	showErrorMessage,
+	showConfirm,
+} from "@amec/webasset/utils";
+import {
+	getCategoryTree,
+	getProductsServerSide,
+	getProductsSummary,
+	deleteProduct,
+	flattenCategoryTree,
+} from "./data.js";
+import {
+	extractApiError,
+	initCategorySelect2,
+	initVendorFilterSelect2,
+} from "./shared.js";
+import { productsTable } from "./table.js";
+import { modalProduct } from "./modal-product.js";
 
-const API_URL = `${process.env.MOCK_API}/products`;
-var table;
-let categoryMap = {};
-$(document).ready(async () => {
-	try {
-		await showLoader();
-		await window.appReady;
-
-		const categories = await getCategories();
-		categories.forEach((cat) => {
-			categoryMap[cat.CATEGORY_ID] = cat.CATEGORY_NAME;
-		});
-		// ดึงข้อมูล Products
-		const data = await getProducts();
-		const options = await tableProductOption(data);
-
-		// สร้าง Table ตามมาตรฐาน amec
-		table = await createTable(options);
-
-		const permission = $("#USER_PERMISSION").val();
-		applyPermission(permission);
-	} catch (error) {
-		console.error(error);
-		await showMessage(error.message || "Error initializing app");
-	} finally {
-		await showLoader({ show: false });
-	}
-});
-
-async function tableProductOption(data) {
-	const opt = { ...tableOpt };
-	opt.data = data;
-	opt.columns = [
-		{
-			title: "Product",
-			data: "PROD_NAME",
-			render: (data, type, row) => `
-                <div class="flex items-center gap-3">
-                    <div class="avatar">
-                        <div class="mask mask-squircle w-10 h-10 bg-gray-100">
-                            <img src="${row.IMAGES?.[0] || "https://placehold.co/100?text=No+Img"}" />
-                        </div>
-                    </div>
-                    <div>
-                        <div class="font-bold text-sm">${data}</div>
-                        <div class="text-[10px] opacity-50">${row.PROD_CODE}</div>
-                    </div>
-                </div>`,
-		},
-		// {
-		// 	data: "PROD_UNIT",
-		// 	title: "Unit",
-		// 	className: "text-center",
-		// },
-		{
-			data: "PRICE_HISTORY",
-			title: "Active Price",
-			className: "text-right",
-			render: (history) => {
-				const active = history?.find((p) => p.IS_ACTIVE);
-				return active
-					? `<span class="font-bold text-blue-600">${Number(active.PRICE).toLocaleString()}</span>`
-					: '<span class="text-gray-400">N/A</span>';
-			},
-		},
-		{
-			data: "CATEGORY_ID",
-			title: "Category", // เปลี่ยนหัวตารางเป็น Category
-			render: (data) => {
-				const catName = categoryMap[data] || `ID: ${data}`;
-				return `<span class="font-semibold text-neutral">${catName}</span>`;
-			},
-		},
-		{
-			data: "PROD_STATUS",
-			title: "Status",
-			className: "text-center",
-			render: (data) => {
-				const statusMap = {
-					0: `<div class="badge badge-warning badge-xs">Draft</div>`,
-					1: `<div class="badge badge-success badge-xs">Active</div>`,
-					2: `<div class="badge badge-error badge-xs">Inactive</div>`,
-				};
-				return statusMap[data] || "Unknown";
-			},
-		},
-		{
-			data: "id",
-			title: "Actions",
-			className: "text-center",
-			orderable: false,
-			render: (data) => {
-				return `<a href="/procurement/products/detail/${data}/${$("#USER_PERMISSION").val()}" class="btn btn-sm btn-ghost btn-circle text-lg text-primary hover:text-xl"><i class="fi fi-rr-settings-sliders"></i></a>`;
-			},
-		},
-	];
-
-	// จัดการปุ่ม Export Excel ในส่วน initComplete
-	const baseInitComplete = tableOpt.initComplete;
-	opt.initComplete = async function (settings, json) {
-		if (typeof baseInitComplete === "function") {
-			baseInitComplete.call(this, settings, json);
-		}
-
-		const exportBtn = await createBtn({
-			id: "export-products",
-			title: "Export Excel",
-			icon: "fi fi-rr-file-excel text-xl",
-			className: "btn-neutral",
-			tooltip: "Export Product List",
-		});
-
-		$(this.api().table().container())
-			.find(".table-info")
-			.append(`<div class="btn-container">${exportBtn}</div>`);
-	};
-
-	return opt;
-}
-
-$(document).on("click", "#export-products", async function () {
-	try {
-		await activatedBtnRow($(this), true);
-		const data = table.data().toArray();
-		const result = await extractDataForExport(data);
-		console.log(result);
-		const template = await getTemplate("export_products.xlsx");
-		await exportExcel(result, template, {
-			filename: "Products_List.xlsx",
-		});
-	} catch (error) {
-		console.error(error);
-		await showMessage(error.message || "Error exporting data");
-	} finally {
-		await activatedBtnRow($(this), false);
-	}
-});
-
-window.deleteProduct = async function (id) {
-	if (confirm("Are you sure you want to delete this product?")) {
-		try {
-			await showLoader();
-			await fetch(`${API_URL}/${id}`, { method: "DELETE" });
-			initTable();
-		} catch (error) {
-			await showMessage("Delete failed");
-		} finally {
-			await showLoader({ show: false });
-		}
-	}
+const state = {
+	flatCategories: [],
 };
 
-function applyPermission(permission) {
-	if (permission === "VIEWER") {
-		// 1. สั่ง Disable Input, Select, Textarea ทั้งหมดในฟอร์ม
+function collectFilters() {
+	const filters = {};
+	const keyword = ($("#filter-keyword").val() || "").trim();
+	const catId = $("#filter-category").val();
+	const productType = $("#filter-product-type").val();
+	const status = $("#filter-status").val();
+	const vendorCode = $("#filter-vendor").val();
 
-		$("#ADDBTN").hide();
+	if (keyword) filters.keyword = keyword;
+	if (catId) filters.CATEGORY_ID = Number(catId);
+	if (productType) filters.PRODUCT_TYPE = productType;
+	if (status) filters.STATUS = status;
+	if (vendorCode) filters.DEFAULT_VENDOR_CODE = vendorCode;
+	return filters;
+}
+
+async function loadSummary() {
+	try {
+		const summary = await getProductsSummary();
+		$("#kpi-total-active").text(
+			Number(summary?.byStatus?.ACTIVE ?? 0).toLocaleString(),
+		);
+		$("#kpi-total-all").text(Number(summary?.total ?? 0).toLocaleString());
+		$("#kpi-type-goods").text(
+			Number(summary?.byType?.GOODS ?? 0).toLocaleString(),
+		);
+		$("#kpi-type-service").text(
+			Number(summary?.byType?.SERVICE ?? 0).toLocaleString(),
+		);
+		$("#kpi-type-rental").text(
+			Number(summary?.byType?.RENTAL ?? 0).toLocaleString(),
+		);
+		$("#kpi-status-discontinued").text(
+			Number(summary?.byStatus?.DISCONTINUED ?? 0).toLocaleString(),
+		);
+		$("#kpi-status-inactive").text(
+			Number(summary?.byStatus?.INACTIVE ?? 0).toLocaleString(),
+		);
+	} catch (error) {
+		showErrorMessage(
+			extractApiError(error, "Failed to load product KPI summary"),
+		);
 	}
 }
+
+async function handleExportExcel() {
+	showLoader({ show: true });
+	try {
+		const res = await getProductsServerSide({
+			start: 0,
+			length: 500,
+			...collectFilters(),
+		});
+		const rows = Array.isArray(res?.data) ? res.data : [];
+		if (!rows.length) {
+			showMessage("No product records to export", "warning");
+			return;
+		}
+
+		const catMap = new Map(
+			state.flatCategories.map((c) => [Number(c.CATEGORY_ID), c.PATH]),
+		);
+
+		const exportData = rows.map((r) => ({
+			SKU: r.SKU,
+			NAME: r.NAME,
+			CATEGORY: catMap.get(Number(r.CATEGORY_ID)) || r.category?.CATEGORY_NAME || "-",
+			UNIT_CODE: r.UNIT_CODE,
+			PRODUCT_TYPE: r.PRODUCT_TYPE,
+			STATUS: r.STATUS,
+			DEFAULT_VENDOR_CODE: r.DEFAULT_VENDOR_CODE || "-",
+			LAST_PURCHASE_PRICE: r.LAST_PURCHASE_PRICE ?? 0,
+			LAST_PURCHASE_CURRENCY: r.LAST_PURCHASE_CURRENCY || "Bt.",
+			LAST_PURCHASE_DATE: r.LAST_PURCHASE_DATE || "-",
+		}));
+
+		const workbook = await defaultExcel({
+			data: exportData,
+			column: [
+				{ key: "SKU", header: "SKU" },
+				{ key: "NAME", header: "Product Name" },
+				{ key: "CATEGORY", header: "Category Path" },
+				{ key: "UNIT_CODE", header: "UOM" },
+				{ key: "PRODUCT_TYPE", header: "Type" },
+				{ key: "STATUS", header: "Status" },
+				{ key: "DEFAULT_VENDOR_CODE", header: "Default Vendor" },
+				{ key: "LAST_PURCHASE_PRICE", header: "Last Purchase Price" },
+				{ key: "LAST_PURCHASE_CURRENCY", header: "Currency" },
+				{ key: "LAST_PURCHASE_DATE", header: "Last Price Date" },
+			],
+		});
+		exportExcel(workbook, "Product_Master_Catalog.xlsx");
+	} catch (error) {
+		showErrorMessage(extractApiError(error, "Failed to export Excel"));
+	} finally {
+		showLoader({ show: false });
+	}
+}
+
+function bindEvents() {
+	$(document)
+		.off("click.prod-page", "#btn-apply-filters")
+		.on("click.prod-page", "#btn-apply-filters", () => {
+			productsTable.reload(true);
+		});
+
+	$(document)
+		.off("keydown.prod-page", "#filter-keyword")
+		.on("keydown.prod-page", "#filter-keyword", function (e) {
+			if (e.key === "Enter") {
+				e.preventDefault();
+				productsTable.reload(true);
+			}
+		});
+
+	$(document)
+		.off("click.prod-page", "#btn-reset-filters")
+		.on("click.prod-page", "#btn-reset-filters", () => {
+			$("#filter-keyword").val("");
+			$("#filter-category").val("").trigger("change");
+			$("#filter-product-type").val("");
+			$("#filter-status").val("");
+			$("#filter-vendor").val("").trigger("change");
+			productsTable.reload(true);
+		});
+
+	$(document)
+		.off("click.prod-page", "#btn-open-create-product")
+		.on("click.prod-page", "#btn-open-create-product", () => {
+			modalProduct.open();
+		});
+
+	$(document)
+		.off("click.prod-page", "#btn-export-products")
+		.on("click.prod-page", "#btn-export-products", () =>
+			handleExportExcel(),
+		);
+}
+
+$(async () => {
+	showLoader({ show: true });
+	try {
+		const [tree] = await Promise.all([
+			getCategoryTree().catch(() => []),
+			loadSummary(),
+		]);
+		state.flatCategories = flattenCategoryTree(Array.isArray(tree) ? tree : []);
+
+		await initCategorySelect2({
+			selector: "#filter-category",
+			flatCategories: state.flatCategories,
+			placeholder: "All Categories",
+		});
+		await initVendorFilterSelect2("#filter-vendor", []);
+
+		modalProduct.init({
+			onCreated: async () => {
+				await loadSummary();
+				productsTable.reload(true);
+			},
+		});
+		modalProduct.setCategories(state.flatCategories);
+
+		productsTable.init({
+			flatCategories: state.flatCategories,
+			getFilters: collectFilters,
+			onDelete: async (id, sku) => {
+				const confirmed = await showConfirm({
+					title: "Soft Delete Product?",
+					text: `Mark product "${sku}" as deleted? History and quotations will remain intact.`,
+				});
+				if (!confirmed?.isConfirmed && confirmed !== true) return;
+
+				showLoader({ show: true });
+				try {
+					await deleteProduct(id);
+					showMessage("Product deleted", "success");
+					await loadSummary();
+					productsTable.reload(false);
+				} catch (error) {
+					showErrorMessage(
+						extractApiError(error, "Failed to delete product"),
+					);
+				} finally {
+					showLoader({ show: false });
+				}
+			},
+		});
+
+		bindEvents();
+		await productsTable.create();
+	} catch (error) {
+		showErrorMessage(
+			extractApiError(error, "Failed to initialize Product Catalog"),
+		);
+	} finally {
+		showLoader({ show: false });
+	}
+});

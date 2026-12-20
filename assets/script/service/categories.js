@@ -1,49 +1,96 @@
-import { getBaseURL } from "./utils";
-const API_BASE = getBaseURL("MOCK_API");
+import { fetchUtils } from "@amec/webasset/api/fetch-utils";
+
+const BASE_URL = `${process.env.APP_API}/pursys/categories`;
 
 export async function getCategories(id = "") {
-	// ถ้ามี ID ให้เช็กว่าเป็น ID ของระบบ หรือเป็น CATEGORY_ID
-	const url = id ? `${API_BASE}/categories/${id}` : `${API_BASE}/categories`;
+	const url = id ? `${BASE_URL}/${encodeURIComponent(id)}` : BASE_URL;
+	return fetchUtils({ url, method: "GET" });
+}
 
-	const response = await fetch(url);
+export async function getCategoryTree() {
+	return fetchUtils({
+		url: `${BASE_URL}/tree`,
+		method: "GET",
+	});
+}
 
-	if (!response.ok) {
-		if (id && response.status === 404) {
-			const searchRes = await fetch(
-				`${API_BASE}/categories?CATEGORY_ID=${id}`,
-			);
-			const searchData = await searchRes.json();
-			if (searchData.length > 0) return searchData[0]; // คืนค่าตัวแรกที่เจอ
-		}
-		throw new Error("Network response was not ok");
-	}
+export async function getCategoryDescendants(id) {
+	return fetchUtils({
+		url: `${BASE_URL}/${encodeURIComponent(id)}/descendants`,
+		method: "GET",
+	});
+}
 
-	return await response.json();
+export async function createCategory(data = {}) {
+	return fetchUtils({
+		url: BASE_URL,
+		method: "POST",
+		data,
+	});
+}
+
+export async function updateCategory(id, data = {}) {
+	return fetchUtils({
+		url: `${BASE_URL}/${encodeURIComponent(id)}`,
+		method: "PATCH",
+		data,
+	});
+}
+
+export async function saveCategories(payload = {}, id = null) {
+	return id ? updateCategory(id, payload) : createCategory(payload);
+}
+
+export async function deleteCategory(id, force = false) {
+	const qs = force ? "?force=true" : "";
+	return fetchUtils({
+		url: `${BASE_URL}/${encodeURIComponent(id)}${qs}`,
+		method: "DELETE",
+	});
 }
 
 export async function getCategoryAttributes(categoryId) {
 	if (!categoryId) return [];
-	try {
-		// ดึงข้อมูล Category มาก่อน
-		const category = await getCategories(categoryId);
-
-		console.log("Found Category for Attributes:", category);
-
-		// คืนค่า REQUIRED_ATTRIBUTES
-		return category.REQUIRED_ATTRIBUTES || [];
-	} catch (error) {
-		console.error("Error fetching attributes:", error);
-		return [];
-	}
-}
-export const saveCategories = async (payload, id = null) => {
-	const method = id ? "PUT" : "POST";
-	const url = id ? `${API_BASE}/categories/${id}` : `${API_BASE}/categories`;
-
-	const response = await fetch(url, {
-		method: method,
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(payload),
+	return fetchUtils({
+		url: `${BASE_URL}/${encodeURIComponent(categoryId)}/attributes`,
+		method: "GET",
 	});
-	return await response.json();
-};
+}
+
+export async function getResolvedCategoryAttributes(categoryId) {
+	if (!categoryId) return [];
+	return fetchUtils({
+		url: `${BASE_URL}/${encodeURIComponent(categoryId)}/attributes/resolved`,
+		method: "GET",
+	});
+}
+
+export async function getAttributeFunctions() {
+	return fetchUtils({
+		url: `${BASE_URL}/attribute-functions`,
+		method: "GET",
+	});
+}
+
+export async function createCategoryAttribute(categoryId, data = {}) {
+	return fetchUtils({
+		url: `${BASE_URL}/${encodeURIComponent(categoryId)}/attributes`,
+		method: "POST",
+		data,
+	});
+}
+
+export async function updateCategoryAttribute(attributeId, data = {}) {
+	return fetchUtils({
+		url: `${BASE_URL}/attributes/${encodeURIComponent(attributeId)}`,
+		method: "PATCH",
+		data,
+	});
+}
+
+export async function deleteCategoryAttribute(attributeId) {
+	return fetchUtils({
+		url: `${BASE_URL}/attributes/${encodeURIComponent(attributeId)}`,
+		method: "DELETE",
+	});
+}
