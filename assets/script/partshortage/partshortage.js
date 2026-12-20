@@ -1,7 +1,7 @@
 import { showbgLoader, showLoader } from "@amec/webasset/preloader";
 
 // Import Dependencies
-import "../../style/partshortage/partshortage.css";
+import "@amec/webasset/css/dataTable.min.css";
 import { createTable } from "@amec/webasset/dataTable";
 import { showMessage, showErrorMessage } from "@amec/webasset/utils";
 import { setDatePicker } from "@amec/webasset/flatpickr";
@@ -44,13 +44,10 @@ function convertScheduleCode(code) {
 // Fetch shortage/headerprod API
 const fetchShortageHeaderProd = async () => {
 	try {
-		const apiUrl = `${process.env.APP_API}/shortage/headerprod`;
-		const response = await fetch(apiUrl);
-		if (!response.ok) {
-			throw new Error(`API Error: ${response.status}`);
-		}
-		const data = await response.json();
-		return data;
+		return await fetchUtils({
+			url: `${process.env.APP_API}/shortage/headerprod`,
+			method: "GET",
+		});
 	} catch (error) {
 		console.error("Error fetching shortage/headerprod:", error);
 		showErrorMessage(error);
@@ -58,32 +55,21 @@ const fetchShortageHeaderProd = async () => {
 	}
 };
 
-// Fetch shortage/report API
+// Fetch shortage/report-inv API
 const fetchShortageData = async () => {
 	try {
-		//const apiUrl = `${process.env.APP_API}/shortage/report`;
-		const apiUrl = `${process.env.APP_API}/shortage/report-inv`;
-		const response = await fetch(apiUrl);
-		if (!response.ok) {
-			throw new Error(`API Error: ${response.status}`);
-		}
-		const data = await response.json();
-		if (data.status === "success" && data.items) {
-			// แปลงชื่อคีย์จาก API ให้ตรงกับ Mock Data เดิม
-			console.log("Fetched shortage/report data:", data.items);
-
-			// ใช้คำสั่ง .map() แล้วส่ง Object แถวนั้นๆ โยนเข้าไปใน DTO
-			const mappedData = data.items.map(
-				(row, index) => new JobItemDTO(row, index),
-			);
-
-			return mappedData;
+		const data = await fetchUtils({
+			url: `${process.env.APP_API}/shortage/report-inv`,
+			method: "GET",
+		});
+		if (data?.status === "success" && Array.isArray(data.items)) {
+			return data.items.map((row, index) => new JobItemDTO(row, index));
 		}
 		return [];
 	} catch (error) {
-		console.error("Error fetching shortage/report:", error);
+		console.error("Error fetching shortage/report-inv:", error);
 		showErrorMessage(error);
-		return null;
+		return [];
 	}
 };
 
@@ -97,74 +83,83 @@ async function initMyTable() {
 	const shortageHeaderProdData = await fetchShortageHeaderProd(); //get shortage header data from API
 	const ReportData = await fetchShortageData(); //get shortage report data from API
 	console.log(ReportData);
-	document.getElementById("topic-bm").innerHTML =
-		`Data B/M : ${convertScheduleCode(shortageHeaderProdData.header[0].SCHDMFG_N1)}`;
+	const bmCode = shortageHeaderProdData?.header?.[0]?.SCHDMFG_N1;
+	document.getElementById("topic-bm").textContent = bmCode
+		? `Data B/M : ${convertScheduleCode(bmCode)}`
+		: "Data B/M : -";
 
-	// 2. สร้างโครงสร้าง HTML สำหรับ Thead
+	// 2. สร้างโครงสร้าง HTML สำหรับ Thead (GWS v1.4 Corporate Theme)
 	let theadHTML = `
         <thead>
-            <tr>
-                <th rowspan="2">NO</th>
-                <th rowspan="2">BUYER</th>
-                <th rowspan="2">Job<br>Item</th>
-                <th rowspan="2">ITEM</th>
-                <th rowspan="2">DESCRIPTION</th>
-                <th rowspan="2">DRAWING</th>
-                <th rowspan="2">ONHAND</th>
-                <th rowspan="2">ALLOCATE</th>
-                <th rowspan="2">BALANCE</th>
-                <th colspan="5" class="bg-purple-200 shadow-inner"><i class="fi fi-rr-time-quarter-past text-gray-600 mr-1"></i>SHORTAGE</th>
-                <th rowspan="2">Total<br>Shortage</th>
-                <th rowspan="2">Vender Code</th>
-                <th rowspan="2">Vender Name</th>
-                <th rowspan="2">PO</th>
-				<th rowspan="2">PORD</th>
-				<th rowspan="2">PLINE</th>
-                <th rowspan="2">PO QTY</th>
-                <th rowspan="2">PO REMAIN</th>
-                <th rowspan="2">DUE DATE</th>
-                <th colspan="10" class="px-4 py-3 text-center font-bold text-white bg-gradient-to-r via-indigo-500 to-purple-600 border-b border-transparent shadow-sm"><div class="flex items-center justify-center gap-2 drop-shadow-sm"><i class="fi fi-br-square-p text-gray-600 mr-1"></i>INCHARGE BY PUR DEPARTMENT</div></th>
+            <tr class="bg-primary text-white text-xs uppercase tracking-wider">
+                <th rowspan="2" class="border border-base-300/30 text-center">NO</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">BUYER</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">Job<br>Item</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">ITEM</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">DESCRIPTION</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">DRAWING</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">ONHAND</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">ALLOCATE</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">BALANCE</th>
+                <th colspan="5" class="bg-secondary text-white border border-base-300/30 text-center">
+                    <span class="inline-flex items-center justify-center gap-1">
+                        <span class="material-symbols-outlined text-[16px]">schedule</span>
+                        <span>SHORTAGE</span>
+                    </span>
+                </th>
+                <th rowspan="2" class="border border-base-300/30 text-center">Total<br>Shortage</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">Vendor Code</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">Vendor Name</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">PO</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">PORD</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">PLINE</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">PO QTY</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">PO REMAIN</th>
+                <th rowspan="2" class="border border-base-300/30 text-center">DUE DATE</th>
+                <th colspan="10" class="bg-accent text-white border border-base-300/30 text-center">
+                    <span class="inline-flex items-center justify-center gap-1">
+                        <span class="material-symbols-outlined text-[16px]">assignment_ind</span>
+                        <span>INCHARGE BY PUR DEPARTMENT</span>
+                    </span>
+                </th>
             </tr>
-            <tr class="text-left text-sm font-semibold text-amber-900 border-b border-amber-200">
+            <tr class="bg-base-200 text-primary text-xs font-bold uppercase tracking-wider border-b border-base-300">
     `;
 
-	// 3. วนลูปเพื่อสร้างส่วนหัวของ SHORTAGE (แทนที่ @if ของ Blade)
+	// 3. วนลูปเพื่อสร้างส่วนหัวของ SHORTAGE
 	if (shortageHeaderProdData && shortageHeaderProdData.total_rows > 0) {
 		const headerObj = shortageHeaderProdData.header[0];
 		Object.values(headerObj)
 			.slice(0, 5)
 			.forEach((value, index) => {
-				// เช็คว่าถ้าเป็นรายการแรก (index === 0) ให้เติมคำว่า "Before " เข้าไปข้างหน้า
 				const displayValue =
 					index === 0
 						? `Before ${convertScheduleCode(value)}`
 						: convertScheduleCode(value);
-				theadHTML += `<th class="bg-purple-200">${displayValue}</th>`;
-				// console.log(theadHTML);
+				theadHTML += `<th class="bg-base-200 text-primary border border-base-300 font-mono text-center">${displayValue}</th>`;
 			});
 	} else {
-		// ค่า Default กรณีไม่มีข้อมูล
 		theadHTML += `
-            <th class="bg-purple-200">Before YYYYMMJ</th>
-            <th class="bg-purple-200">YYYYMMJ</th>
-            <th class="bg-purple-200">YYYYMMJ</th>
-            <th class="bg-purple-200">YYYYMMJ</th>
-            <th class="bg-purple-200">YYYYMMJ</th>
+            <th class="bg-base-200 text-primary border border-base-300 font-mono text-center">Before YYYYMMJ</th>
+            <th class="bg-base-200 text-primary border border-base-300 font-mono text-center">YYYYMMJ</th>
+            <th class="bg-base-200 text-primary border border-base-300 font-mono text-center">YYYYMMJ</th>
+            <th class="bg-base-200 text-primary border border-base-300 font-mono text-center">YYYYMMJ</th>
+            <th class="bg-base-200 text-primary border border-base-300 font-mono text-center">YYYYMMJ</th>
         `;
 	}
 
 	// 4. ต่อด้วยส่วนหัวของ INCHARGE BY PUR DEPARTMENT
 	theadHTML += `
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap"><i class="fi fi-rr-calendar-days text-gray-500 mr-1"></i>ETD</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap"><i class="fi fi-rr-calendar-days text-gray-500 mr-1"></i>ETA</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap"><i class="fi fi-rs-ship text-gray-500 mr-1"></i>SHIP MODE</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap"><i class="fi fi-rr-calendar-days text-gray-500 mr-1"></i>ARV AMec</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap">ARV Q'TY</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap">Inv.No.</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap">Comment from PUR.</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap"><i class="fi fi-rr-calendar-days text-gray-500 mr-1"></i>Next reply</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap">cause of<br>shortage</th>
-                <th class="bg-amber-50 px-4 py-3 whitespace-nowrap text-fuchsia-600">REMARK</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">ETD</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">ETA</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">SHIP MODE</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">ARV AMEC</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">ARV Q'TY</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">Inv.No.</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">Comment from PUR.</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">Next reply</th>
+                <th class="bg-warning/20 text-primary border border-base-300 text-center whitespace-nowrap">Cause of<br>Shortage</th>
+                <th class="bg-warning/20 text-accent border border-base-300 text-center whitespace-nowrap">REMARK</th>
             </tr>
         </thead>
     `;
@@ -219,16 +214,16 @@ async function initMyTable() {
 					},
 				},
 				{ data: "duedate" },
-				{ data: "etd", className: "editable" },
-				{ data: "eta", className: "editable" },
-				{ data: "shipmode", className: "editable" },
-				{ data: "arvamec", className: "editable" },
-				{ data: "arvqty", className: "editable col-arvqty" },
-				{ data: "invno", className: "editable" },
-				{ data: "comment", className: "editable" },
-				{ data: "nextreply", className: "editable" },
-				{ data: "cause", className: "editable" },
-				{ data: "remark", className: "editable" },
+				{ data: "etd", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text font-mono" },
+				{ data: "eta", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text font-mono" },
+				{ data: "shipmode", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text" },
+				{ data: "arvamec", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text font-mono" },
+				{ data: "arvqty", className: "editable col-arvqty bg-warning/20 hover:bg-warning/35 cursor-text text-right font-mono" },
+				{ data: "invno", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text font-mono" },
+				{ data: "comment", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text" },
+				{ data: "nextreply", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text font-mono" },
+				{ data: "cause", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text" },
+				{ data: "remark", className: "editable bg-warning/20 hover:bg-warning/35 cursor-text" },
 			],
 			//เพิ่มฟังก์ชัน createdRow และ drawCallback สำหรับการจัดการ rowspan
 			// row: คือ Element <tr> ของแถวนั้น (เป็น DOM Node)
@@ -299,7 +294,7 @@ async function initMyTable() {
 			},
 			initComplete: function () {
 				$(".dataTables_filter input").addClass(
-					"border border-slate-300 rounded-lg px-4 py-2 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent",
+					"input input-sm input-bordered w-full sm:w-64 focus:border-accent",
 				);
 				console.log("DataTable initialized and ready.");
 				setTimeout(function () {
@@ -405,7 +400,7 @@ $(async function () {
 			// Check if the column is a date column to use Flatpickr
 			if (dateColumns.includes(colName)) {
 				input = $(
-					`<input type="text" class="inline-edit-input fdate">`,
+					`<input type="text" class="inline-edit-input fdate input input-sm input-bordered w-full bg-base-100 font-mono text-sm">`,
 				).val(originalValue);
 				$(cellNode).html(input);
 				setDatePicker({
@@ -418,7 +413,7 @@ $(async function () {
 				input[0]._flatpickr.open();
 			} else if (colName === "shipmode") {
 				const shipModeOptions = ["", "AIR", "SEA", "DHL"];
-				input = $('<select class="inline-edit-input w-full"></select>');
+				input = $('<select class="inline-edit-input select select-sm select-bordered w-full bg-base-100 text-sm"></select>');
 
 				shipModeOptions.forEach((opt) => {
 					const selected = opt === originalValue ? "selected" : "";
@@ -441,7 +436,7 @@ $(async function () {
 			) {
 				//textarea for comment and remark and cause fields
 				input = $(
-					'<textarea class="inline-edit-textarea w-full" rows="3"></textarea>',
+					'<textarea class="inline-edit-textarea textarea textarea-sm textarea-bordered w-full bg-base-100 text-sm" rows="3"></textarea>',
 				).val(originalValue);
 				$(cellNode).html(input);
 				input.focus();
@@ -456,7 +451,7 @@ $(async function () {
 			} else {
 				console.log("Editing text field:", colName);
 				//text input for other editable fields
-				input = $(`<input type="text" class="inline-edit-input">`).val(
+				input = $(`<input type="text" class="inline-edit-input input input-sm input-bordered w-full bg-base-100 text-sm">`).val(
 					originalValue,
 				);
 				$(cellNode).html(input);

@@ -79,32 +79,38 @@ procurement/
 │   │   └── Vendors.php                    # Controller หลัก (index, list, detail, users)
 │   └── views/vendors/
 │       ├── index.blade.php                # หน้า Vendor Directory (Buyer / Admin)
-│       ├── index/                         # Partial: header, kpi, filters, table, drawer, footer
+│       ├── index/                         # Partial: header, kpi, filters, table
 │       ├── list.blade.php                 # หน้า Approved Vendor List (Indirect & Subcon Read-Only)
 │       ├── list/                          # Partial: header, kpi, filters, table, drawer, directives
 │       ├── detail.blade.php               # หน้า Vendor Detail (5 Tabs Read-Only)
-│       ├── detail/                        # Partial: header, summary, tab-overview, tab-financial,
+│       ├── detail/                        # Partial: header, summary, tabs, tab-overview, tab-financial,
 │       │                                  #          tab-scm, tab-evaluation, tab-history,
 │       │                                  #          drawer-diff, drawer-group, directives
 │       ├── users.blade.php                # หน้า SCM Users / Vendor Users Management
 │       └── users/                         # Partial: header, kpi, filters, table, drawer, modal, directives
 ├── assets/script/
 │   ├── vendor/
-│   │   ├── _entry.js                      # Rspack entry points ของโมดูล Vendors
-│   │   ├── index.js                       # Entry หน้า Vendor Directory (Export & Coordination)
-│   │   ├── index-table.js                 # Logic ตาราง, KPI, Select2 Filters ของ Vendor Directory
-│   │   ├── list.js                        # Logic หน้า Approved Vendor List (General Read-Only + Drawer)
-│   │   ├── detail.js                      # Logic หน้า Vendor Detail (Tabs, Select2, Group Manager, Diff)
-│   │   ├── users.js                       # Logic หน้า Vendor Users (CRUD, Position/Duty, Reset Password)
-│   │   ├── create.js / approval.js / frmapv.js  # สคริปต์ฟอร์มคำขอ/อนุมัติ (Legacy / Standalone)
+│   │   ├── _entry.js                      # Rspack entry points ของโมดูล Vendors (4 entries)
+│   │   ├── index.js / index-table.js      # หน้า Vendor Directory (Export, ตาราง, KPI, Select2 Filters)
+│   │   ├── list.js / list-table.js        # หน้า Approved Vendor List (Read-Only Table + Drawer)
+│   │   ├── detail.js / detail-render.js   # หน้า Vendor Detail (Bootstrap + Render 5 Tabs)
+│   │   ├── detail-group.js                # จัดการ Multi-Currency Vendor Group Drawer
+│   │   ├── detail-history.js              # ประวัติการเปลี่ยนแปลงและ Revision Diff Drawer
+│   │   ├── users.js / users-table.js      # หน้า Vendor Users (ตาราง, KPI, Filters)
+│   │   ├── users-modal.js                 # Modal สร้าง/แก้ไขบัญชีคู่ค้า และ Reset Password
+│   │   ├── shared.js                      # ตัวช่วยและ Badge Renderers ที่ใช้ร่วมกันในโมดูล Vendors
 │   │   └── excel-data.js                  # ตัวช่วยแปลงข้อมูลสำหรับ Export Excel
 │   └── service/
 │       ├── vendors.js                     # API client สำหรับ /pursys/vendors/*
 │       ├── vendor-users.js                # API client สำหรับ /pursys/vendors/users/*
 │       ├── excel.js                       # Service สร้างและดาวน์โหลดไฟล์ Excel
-│       ├── approval.js                    # API client สำหรับคำขออนุมัติ
+│       ├── approval.js                    # API client สำหรับคำขออนุมัติ (Legacy / ยังชี้ไปที่ MOCK_API)
 │       └── country.js / currency.js / payment.js / addressth.js
-└── VENDORS.sql, VENDORS_ADDR.sql, VENDORS_CODE.sql, VENDORS_FILE.sql
+└── sql/
+    ├── VENDORS.sql
+    ├── VENDORS_ADDR.sql
+    ├── VENDORS_CODE.sql
+    └── VENDORS_FILE.sql
 ```
 
 ---
@@ -116,11 +122,11 @@ procurement/
 | URL Route | Controller Method | Blade View | Rspack Bundle (`assets/dist/js/`) | Source JS |
 | :--- | :--- | :--- | :--- | :--- |
 | `/procurement/vendors` | `Vendors::index()` | `vendors/index` | `vendors.js` | `vendor/index.js` + `index-table.js` |
-| `/procurement/vendors/list` | `Vendors::list()` | `vendors/list` | `vendors_list.js` | `vendor/list.js` |
-| `/procurement/vendors/detail/{id}` | `Vendors::detail($id)` | `vendors/detail` | `vendors_detail.js` | `vendor/detail.js` |
-| `/procurement/vendors/users` | `Vendors::users()` | `vendors/users` | `vendors_users.js` | `vendor/users.js` |
+| `/procurement/vendors/list` | `Vendors::list()` | `vendors/list` | `vendors_list.js` | `vendor/list.js` + `list-table.js` |
+| `/procurement/vendors/detail/{id}` | `Vendors::detail($id)` | `vendors/detail` | `vendors_detail.js` | `vendor/detail.js` + `detail-render.js` / `detail-group.js` / `detail-history.js` |
+| `/procurement/vendors/users` | `Vendors::users()` | `vendors/users` | `vendors_users.js` | `vendor/users.js` + `users-table.js` / `users-modal.js` |
 
-*(หมายเหตุ: เมธอด `create()`, `approval()`, และ `form()` ถูกนำออกจาก `Vendors.php` แล้ว แต่ entry `create.js`, `approval.js`, `frmapv.js` ยังคงอยู่ใน `_entry.js` สำหรับอ้างอิง/ต่อยอด)*
+*(หมายเหตุ: เมธอดและสคริปต์ Standalone เดิมอย่าง `create`, `approval`, `frmapv` ถูกนำออกจากทั้ง `Vendors.php`, `assets/script/vendor/` และ `_entry.js` เรียบร้อยแล้ว)*
 
 ---
 
@@ -168,7 +174,7 @@ PURSYS.PUR_VENDORS (PK: VND_ID)
 ```
 
 ### 8.1 `PURSYS.PUR_VENDORS` (ตารางทะเบียนคู่ค้าหลัก)
-อ้างอิงจาก `VENDORS.sql` — Tablespace `PURSYS`, Primary Key `PK_VENDORS (VND_ID)`:
+อ้างอิงจาก `sql/VENDORS.sql` — Tablespace `PURSYS`, Primary Key `PK_VENDORS (VND_ID)`:
 
 | Column | Type | Constraint / Default | คำอธิบาย |
 | :--- | :--- | :--- | :--- |
@@ -190,7 +196,7 @@ PURSYS.PUR_VENDORS (PK: VND_ID)
 | `ACCNUMBER` | `VARCHAR2(10)` | — | เลขที่บัญชีธนาคาร |
 
 ### 8.2 `PURSYS.PUR_VENDORS_ADDRESS` (ตารางที่อยู่คู่ค้า)
-อ้างอิงจาก `VENDORS_ADDR.sql`:
+อ้างอิงจาก `sql/VENDORS_ADDR.sql`:
 
 | Column | Type | Constraint | คำอธิบาย |
 | :--- | :--- | :--- | :--- |
@@ -205,7 +211,7 @@ PURSYS.PUR_VENDORS (PK: VND_ID)
 | `ADDR_ZIPCODE` | `VARCHAR2(50)` | — | รหัสไปรษณีย์ |
 
 ### 8.3 `PURSYS.PUR_VENDORS_CODE` (ตารางรหัสคู่ค้า 5 หลัก & เงื่อนไขการค้า)
-อ้างอิงจาก `VENDORS_CODE.sql` — Primary Key `PK_VENDORS_CODE (CODE_ID)`:
+อ้างอิงจาก `sql/VENDORS_CODE.sql` — Primary Key `PK_VENDORS_CODE (CODE_ID)`:
 
 | Column | Type | Constraint / Default | คำอธิบาย |
 | :--- | :--- | :--- | :--- |
@@ -220,7 +226,7 @@ PURSYS.PUR_VENDORS (PK: VND_ID)
 | `CODE_TYPE` | `NUMBER` | — | ประเภทรหัส / กลุ่มย่อย |
 
 ### 8.4 `PURSYS.PUR_VENDORS_ATTFILE` (ตารางเอกสารแนบคู่ค้า)
-อ้างอิงจาก `VENDORS_FILE.sql` — Primary Key `PK_VENDORS_ATTFILE (FILE_ID)`:
+อ้างอิงจาก `sql/VENDORS_FILE.sql` — Primary Key `PK_VENDORS_ATTFILE (FILE_ID)`:
 
 | Column | Type | Constraint | คำอธิบาย |
 | :--- | :--- | :--- | :--- |
@@ -259,7 +265,6 @@ npm run docs:build
 
 ::: warning รายการที่ควรแก้ไขในการพัฒนารอบถัดไป
 1. **Backend Endpoint สำหรับ SCM Users**: `POST /pursys/vendors/users/search/` ยังตอบ `404 Not Found` บน API Server ฝั่ง Local (`localhost:3001`) ต้อง Implement Route ฝั่ง Backend เพิ่มเติม
-2. **ย้าย Approval API ออกจาก Mock**: `assets/script/service/approval.js` ยังชี้ไปที่ `process.env.MOCK_API` ควรเปลี่ยนมาใช้ `process.env.APP_API` และผูกเส้นทาง Webflow/Cover Sheet ให้สมบูรณ์
-3. **ความยาวฟิลด์ `ACCNUMBER`**: ใน `PUR_VENDORS` กำหนด `ACCNUMBER VARCHAR2(10)` หากมีเลขบัญชีต่างประเทศหรือบัญชี 12–16 หลัก ควรขยายขนาดคอลัมน์ก่อนรองรับคู่ค้าต่างประเทศเพิ่มเติม
-4. **ล้าง Entry เก่าใน `_entry.js`**: หากไม่มีแผนใช้งานหน้า `create`, `approval`, `frmapv` แบบ Standalone ใน CI3 แล้ว สามารถลบออกจาก `assets/script/vendor/_entry.js` เพื่อลดเวลา Build ของ Rspack
+2. **จัดการ `approval.js` ที่ยังชี้ไปที่ Mock**: `assets/script/service/approval.js` ยังชี้ไปที่ `process.env.MOCK_API` และปัจจุบันยังไม่มีไฟล์ใดเรียกใช้งาน ควรย้ายไปใช้ `process.env.APP_API` เมื่อผูกเส้นทาง Webflow/Cover Sheet หรือลบทิ้งหากไม่ใช้งานแล้ว
+3. **ความยาวฟิลด์ `ACCNUMBER`**: ใน `sql/VENDORS.sql` (`PUR_VENDORS`) ยังกำหนด `ACCNUMBER VARCHAR2(10)` (ขณะที่ `design/vendors/vmm-schema.sql` ของ `WEBFORM.PURVMM_FORM` เป็น `VARCHAR2(50)`) หากมีเลขบัญชีต่างประเทศหรือบัญชี 12–16 หลัก ควรขยายขนาดคอลัมน์ใน `PUR_VENDORS` ให้รองรับ
 :::

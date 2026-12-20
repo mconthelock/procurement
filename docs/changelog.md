@@ -10,6 +10,20 @@ outline: deep
 
 ---
 
+## [v0.3.2] — 2026-12-20
+
+### Added
+- **Vendor Modular Scripts**: แยกสคริปต์โมดูล Vendors ออกเป็นไฟล์ย่อยตามหน้าที่ (`list-table.js`, `detail-render.js`, `detail-group.js`, `detail-history.js`, `users-table.js`, `users-modal.js`, `shared.js`) พร้อมเพิ่มฟังก์ชัน Export CSV ในหน้า Vendor Users
+- **CI/CD & Auth Flow**: ปรับปรุง Jenkins Pipeline สำหรับการจัดการเวอร์ชันและ Deploy รวมถึงปรับปรุง Auth Redirect ใน `MY_Controller` และ View Transition ของหน้าเว็บ
+
+### Changed
+- **Vendor Views & UI Consistency**: ปรับปรุง Blade templates ของหน้า `index`, `list`, `detail`, `users` (แยก `detail/tabs.blade.php`), ปรับคำแปลภาษาไทย, การแสดงผล Badge, Dropdown Filter และการจัดระยะตารางให้สม่ำเสมอ
+- **Cleanup Legacy Vendor Files**: ลบไฟล์และ Rspack entries เดิมที่ไม่ได้ใช้งานแล้ว (`create.js`, `approval.js`, `frmapv.js` ออกจาก `assets/script/vendor/_entry.js` รวมถึงโฟลเดอร์ `application/views/vendors/bk/` และ partial เก่า)
+- **PHP Compatibility**: เปลี่ยน `match` expression เป็น associative array ใน Blade components (`button`, `card`, `badge`) เพื่อรองรับความเข้ากันได้ของ PHP
+- **Documentation**: อัปเดต [tech-spec.md](/vendor/tech-spec) ให้ตรงกับโครงสร้างไฟล์, Rspack entries, path ไฟล์ SQL (`sql/VENDORS*.sql`) และสถานะ Known Issues ล่าสุด
+
+---
+
 ## [v0.3.1] — 2026-11-22
 
 ### Added

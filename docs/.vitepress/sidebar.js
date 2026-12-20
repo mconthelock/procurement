@@ -73,17 +73,47 @@ const product = [
 	{
 		text: "Products and Inventory",
 		collapsed: false,
-		roles: ["ADMIN", "BUYER", "WAREHOUSE"],
+		roles: ["ADMIN", "BUYER", "WAREHOUSE", "APPROVER"],
 		items: [
 			{
-				text: "Product List",
+				text: "Product List & Master",
 				link: "/product/product",
 				roles: ["ADMIN", "BUYER", "WAREHOUSE"],
 			},
 			{
-				text: "Category",
+				text: "Category & Attributes",
 				link: "/product/category",
 				roles: ["ADMIN", "BUYER"],
+			},
+			{
+				text: "Quotation & Pricing",
+				link: "/product/pricing-quotation",
+				roles: ["ADMIN", "BUYER", "APPROVER"],
+			},
+			{
+				text: "Price History (ประวัติราคา)",
+				link: "/product/price-history",
+				roles: ["ADMIN", "BUYER", "APPROVER", "ACCOUNTING", "WAREHOUSE"],
+			},
+			{
+				text: "Quotation Tech Spec (Admin)",
+				link: "/product/quotation-tech-spec",
+				roles: ["ADMIN"],
+			},
+			{
+				text: "System Architecture (Admin)",
+				link: "/product/architecture",
+				roles: ["ADMIN"],
+			},
+			{
+				text: "Module Structure (Admin)",
+				link: "/product/module-structure",
+				roles: ["ADMIN"],
+			},
+			{
+				text: "API & Developer Guide (Admin)",
+				link: "/product/developer-guide",
+				roles: ["ADMIN"],
 			},
 		],
 	},

@@ -105,7 +105,9 @@ Never hand-roll standard UI widgets or common utilities. **Mandatory**: Consult 
     - Excel / Loading / Media: `@amec/webasset/excel`, `@amec/webasset/preloader`, `@amec/webasset/fancybox`
 - Write custom functions only when verified absent in `@amec/webasset` and `assets/script/service/`, or for page-specific business logic.
 
-## 6. Build & Verification
+## 6. Testing & Verification
+
+- **Always place test files in `test/`**: Never create `*.spec.*`, `*.test.*`, or verification scripts inside `src/`, `application/`, or `assets/script/`. Mirror the source module path under `test/` (e.g., `test/pursys/products/products.service.spec.ts` for backend NestJS tests).
 
 Run the appropriate build commands after making changes:
 
