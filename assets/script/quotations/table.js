@@ -1,0 +1,135 @@
+import $ from "jquery";
+import "@amec/webasset/css/dataTable.min.css";
+import { createTable, destroyTable } from "@amec/webasset/dataTable";
+import { escapeHtml, tableOpt } from "../utils.js";
+import {
+	getAppEnv,
+	renderQuotationStatusBadge,
+	renderValidityCountdown,
+} from "./shared.js";
+
+const TABLE_ID = "quotations-table";
+
+export const quotationsTable = {
+	instance: null,
+	onDelete: null,
+
+	init({ onDelete }) {
+		this.onDelete = onDelete;
+		this.bindEvents();
+	},
+
+	async render(rows = []) {
+		const list = Array.isArray(rows) ? rows : [];
+		$("#qt-total-badge").text(String(list.length));
+
+		if (this.instance) {
+			await destroyTable(TABLE_ID);
+			this.instance = null;
+		}
+
+		const appEnv = getAppEnv();
+		const opt = {
+			...tableOpt,
+			data: list,
+			paging: true,
+			pageLength: 15,
+			searching: false,
+			ordering: true,
+			order: [[2, "desc"]],
+			dom: '<"overflow-x-auto"t><"dt-footer-bar px-space-md py-3 bg-base-100 border-t border-base-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-mute"<"table-info"i><"table-page"p>>',
+			columns: [
+				{
+					data: "QUOTATION_NO",
+					className: "font-mono font-bold text-primary",
+					render: (val, _type, row) => `
+						<a href="${escapeHtml(appEnv)}/Quotations/detail/${encodeURIComponent(row.ID)}"
+						   class="hover:text-accent underline-offset-2 hover:underline">
+							${escapeHtml(val)}
+						</a>
+					`,
+				},
+				{
+					data: "VENDOR_CODE",
+					render: (val, _type, row) => `
+						<div class="flex flex-col">
+							<span class="font-mono font-semibold text-primary">${escapeHtml(val || "-")}</span>
+							${row.VENDOR_NAME ? `<span class="text-xs text-mute">${escapeHtml(row.VENDOR_NAME)}</span>` : ""}
+						</div>
+					`,
+				},
+				{
+					data: "QUOTATION_DATE",
+					className: "font-mono",
+					render: (val) => escapeHtml(String(val || "-").slice(0, 10)),
+				},
+				{
+					data: "VALID_TO",
+					render: (_val, _type, row) =>
+						renderValidityCountdown(
+							row.VALID_FROM,
+							row.VALID_TO,
+							row.STATUS,
+						),
+				},
+				{
+					data: "items",
+					className: "text-right font-mono",
+					render: (items) =>
+						`<span class="font-mono font-semibold">${Array.isArray(items) ? items.length : 0}</span>`,
+				},
+				{
+					data: "STATUS",
+					render: (val) => renderQuotationStatusBadge(val),
+				},
+				{
+					data: "APPROVED_BY",
+					className: "font-mono",
+					render: (val) =>
+						val
+							? `<span class="text-primary">${escapeHtml(val)}</span>`
+							: `<span class="text-mute">-</span>`,
+				},
+				{
+					data: null,
+					orderable: false,
+					className: "text-right",
+					render: (_val, _type, row) => {
+						const canDelete = row.STATUS === "DRAFT";
+						return `
+							<div class="flex items-center justify-end gap-1">
+								<a href="${escapeHtml(appEnv)}/Quotations/detail/${encodeURIComponent(row.ID)}"
+								   class="btn btn-sm btn-outline border-primary" title="Open Quotation">
+									<span class="material-symbols-outlined text-[16px]">open_in_new</span>
+								</a>
+								${
+									canDelete
+										? `<button type="button" class="btn-qt-row-delete btn btn-sm btn-outline btn-error"
+												data-id="${row.ID}" data-no="${escapeHtml(row.QUOTATION_NO)}" title="Delete Draft">
+												<span class="material-symbols-outlined text-[16px]">delete</span>
+										   </button>`
+										: ""
+								}
+							</div>
+						`;
+					},
+				},
+			],
+		};
+
+		this.instance = await createTable(opt, { id: `#${TABLE_ID}` });
+	},
+
+	bindEvents() {
+		const self = this;
+		$(document)
+			.off("click.qt-table", ".btn-qt-row-delete")
+			.on("click.qt-table", ".btn-qt-row-delete", function () {
+				const id = Number($(this).data("id"));
+				const no = $(this).data("no");
+				if (typeof self.onDelete === "function") {
+					self.onDelete(id, no);
+				}
+			});
+	},
+};

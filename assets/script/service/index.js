@@ -3,5 +3,7 @@ export * from "./vendors";
 export * from "./vendor-users";
 export * from "./products";
 export * from "./categories";
+export * from "./quotations";
+export * from "./product-prices";
 export * from "./orders";
 export * from "./item-master";
