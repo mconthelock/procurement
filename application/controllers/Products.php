@@ -9,7 +9,7 @@ class Products extends MY_Controller {
     public function index() {
         $this->breadcrumb->add('Product Catalog');
         $this->views('Products/index', [
-            'title' => 'products',
+            'title' => 'nav-products',
         ]);
     }
 
@@ -17,10 +17,10 @@ class Products extends MY_Controller {
         $decodedId = urldecode($id);
         $this->breadcrumb->add('Product Catalog', base_url('Products'));
         $this->breadcrumb->add($decodedId !== '' ? 'Product Detail' : 'New Product');
-        $this->views('Products/detail', [
+        $this->views('products/detail', [
             'id' => $decodedId,
             'mode' => $decodedId !== '' ? 'edit' : 'create',
-            'title' => 'products',
+            'title' => 'nav-products',
         ]);
     }
 }

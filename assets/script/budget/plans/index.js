@@ -6,6 +6,7 @@ import "@amec/webasset/css/dataTable.min.css";
 import { createTable } from "@amec/webasset/dataTable";
 import { showMessage, showErrorMessage, showConfirm } from "@amec/webasset/utils";
 import { tableOpt, escapeHtml } from "../../utils.js";
+import { initSelect2, syncSelect2Value } from "../../select2.js";
 import { initBudgetShell, budgetUrl } from "../shell.js";
 import { getCycles, getPlans, createPlan } from "../services/budgetApi.js";
 import { can, isCompanyWide } from "../utils/roleGuard.js";
@@ -29,11 +30,9 @@ const state = {
 	allScopedPlans: [],
 };
 
-function populateOrgFilters() {
+async function populateOrgFilters() {
 	const { user, org } = state;
 	const $div = $("#plans-f-division").empty();
-	const $dept = $("#plans-f-dept").empty();
-	const $cc = $("#plans-f-cc").empty();
 
 	if (isCompanyWide(user)) {
 		$div.append(new Option("All Divisions", "")).prop("disabled", false);
@@ -43,11 +42,12 @@ function populateOrgFilters() {
 		$div.append(new Option(ownDiv ? `${ownDiv.id} — ${ownDiv.name}` : user.divisionId, user.divisionId, true, true)).prop("disabled", true);
 	}
 
-	syncDeptFilter();
-	syncCcFilter();
+	await initSelect2("#plans-f-division, #plans-f-cycle, #plans-f-status");
+	await syncDeptFilter();
+	await syncCcFilter();
 }
 
-function syncDeptFilter() {
+async function syncDeptFilter() {
 	const { user, org } = state;
 	const divId = $("#plans-f-division").val();
 	const $dept = $("#plans-f-dept").empty();
@@ -61,9 +61,10 @@ function syncDeptFilter() {
 			.filter((d) => !divId || d.divisionId === divId)
 			.forEach((d) => $dept.append(new Option(`${d.id} — ${d.name}`, d.id)));
 	}
+	await initSelect2("#plans-f-dept");
 }
 
-function syncCcFilter() {
+async function syncCcFilter() {
 	const { org } = state;
 	const divId = $("#plans-f-division").val();
 	const deptId = $("#plans-f-dept").val();
@@ -71,13 +72,15 @@ function syncCcFilter() {
 	(org?.costCenters || [])
 		.filter((c) => (!divId || c.divisionId === divId) && (!deptId || c.deptId === deptId))
 		.forEach((c) => $cc.append(new Option(`${c.id} · ${c.name}`, c.id)));
+	await initSelect2("#plans-f-cc");
 }
 
-function populateFyFilter(cycles) {
+async function populateFyFilter(cycles) {
 	const cur = $("#plans-f-fy").val();
 	const fys = [...new Set(cycles.map((c) => c.fiscalYear))].sort((a, b) => b - a);
 	const $fy = $("#plans-f-fy").empty().append(new Option("All FY", ""));
 	fys.forEach((fy) => $fy.append(new Option(fiscalYearLabel(fy), String(fy), false, String(fy) === cur)));
+	await initSelect2("#plans-f-fy");
 }
 
 function syncCreateButton() {
@@ -246,7 +249,7 @@ async function loadPlans() {
 		state.cycles = cycles;
 		state.openCycle = cycles.find((c) => c.status === "OPEN") || null;
 		state.allScopedPlans = allScopedPlans;
-		populateFyFilter(cycles);
+		await populateFyFilter(cycles);
 		syncCreateButton();
 
 		const filtered = await getPlans({
@@ -292,21 +295,21 @@ async function handleCreatePlan() {
 }
 
 function bindEvents() {
-	$(document).on("change", "#plans-f-division", () => {
-		syncDeptFilter();
-		syncCcFilter();
+	$(document).on("change", "#plans-f-division", async () => {
+		await syncDeptFilter();
+		await syncCcFilter();
 		loadPlans();
 	});
-	$(document).on("change", "#plans-f-dept", () => {
-		syncCcFilter();
+	$(document).on("change", "#plans-f-dept", async () => {
+		await syncCcFilter();
 		loadPlans();
 	});
 	$(document).on("change", "#plans-f-fy, #plans-f-cycle, #plans-f-cc, #plans-f-status", () => loadPlans());
-	$(document).on("click", "#plans-f-reset", () => {
-		$("#plans-f-fy").val("");
-		$("#plans-f-cycle").val("");
-		$("#plans-f-status").val("");
-		populateOrgFilters();
+	$(document).on("click", "#plans-f-reset", async () => {
+		syncSelect2Value("#plans-f-fy", "");
+		syncSelect2Value("#plans-f-cycle", "");
+		syncSelect2Value("#plans-f-status", "");
+		await populateOrgFilters();
 		loadPlans();
 	});
 	$(document).on("click", "#plans-create-btn", handleCreatePlan);
@@ -320,7 +323,7 @@ $(async function () {
 			state.org = org;
 			state.allowed = allowed;
 			if (!allowed) return;
-			populateOrgFilters();
+			await populateOrgFilters();
 			await loadPlans();
 		},
 	});

@@ -13,7 +13,8 @@
             Product Master Catalog
         </h1>
         <p class="text-sm text-mute leading-relaxed">
-            ทะเบียนสินค้า วัสดุ และงานบริการกลาง • Manage physical goods, services, and rentals with hierarchical categories, dynamic technical specs, and quotation-controlled pricing.
+            ทะเบียนสินค้า วัสดุ และงานบริการกลาง • Manage physical goods, services, and rentals with hierarchical
+            categories, dynamic technical specs, and quotation-controlled pricing.
         </p>
     </div>
 
@@ -22,9 +23,9 @@
             <span class="material-symbols-outlined text-[18px]">download</span>
             <span>Export Excel</span>
         </button>
-        <button type="button" id="btn-open-create-product" class="btn btn-sm btn-primary gap-1.5">
+        <a href="{{ $_ENV['APP_ENV'] }}/products/detail" class="btn btn-sm btn-primary gap-1.5">
             <span class="material-symbols-outlined text-[18px]">add</span>
             <span>New Product</span>
-        </button>
+        </a>
     </div>
 </div>

@@ -12,50 +12,34 @@
                     <label for="prod-sku" class="label text-sm font-semibold text-primary">
                         SKU <span class="text-error">*</span>
                     </label>
-                    <input
-                        type="text"
-                        id="prod-sku"
-                        name="SKU"
-                        class="input input-sm input-bordered w-full font-mono bg-base-100 req text-sm"
-                        maxlength="100"
-                        required
-                    />
+                    <input type="text" id="prod-sku" name="SKU"
+                        class="input input-sm input-bordered w-full font-mono bg-base-100 req text-sm" maxlength="100"
+                        required />
                 </fieldset>
 
                 <fieldset class="fieldset md:col-span-6">
                     <label for="prod-name" class="label text-sm font-semibold text-primary">
                         Product Name <span class="text-error">*</span>
                     </label>
-                    <input
-                        type="text"
-                        id="prod-name"
-                        name="NAME"
-                        class="input input-sm input-bordered w-full bg-base-100 req text-sm"
-                        maxlength="255"
-                        required
-                    />
+                    <input type="text" id="prod-name" name="NAME"
+                        class="input input-sm input-bordered w-full bg-base-100 req text-sm" maxlength="255" required />
                 </fieldset>
 
                 <fieldset class="fieldset md:col-span-3">
                     <label for="prod-unit" class="label text-sm font-semibold text-primary">
                         Unit Code (UOM) <span class="text-error">*</span>
                     </label>
-                    <input
-                        type="text"
-                        id="prod-unit"
-                        name="UNIT_CODE"
-                        class="input input-sm input-bordered w-full font-mono bg-base-100 req text-sm"
-                        value="Pce"
-                        maxlength="20"
-                        required
-                    />
+                    <input type="text" id="prod-unit" name="UNIT_CODE"
+                        class="input input-sm input-bordered w-full font-mono bg-base-100 req text-sm" value="Pce"
+                        maxlength="20" required />
                 </fieldset>
 
                 <fieldset class="fieldset md:col-span-4">
                     <label for="prod-category" class="label text-sm font-semibold text-primary">
                         Category (Drives Dynamic Specs)
                     </label>
-                    <select id="prod-category" name="CATEGORY_ID" class="select select-sm select-bordered w-full text-sm">
+                    <select id="prod-category" name="CATEGORY_ID"
+                        class="select select-sm select-bordered w-full text-sm">
                         <option value="">-- Uncategorized --</option>
                     </select>
                 </fieldset>
@@ -86,27 +70,18 @@
                     <label for="prod-vendor" class="label text-sm font-semibold text-primary">
                         Default Vendor Code
                     </label>
-                    <input
-                        type="text"
-                        id="prod-vendor"
-                        name="DEFAULT_VENDOR_CODE"
-                        class="input input-sm input-bordered w-full font-mono bg-base-100 text-sm"
-                        maxlength="50"
-                        placeholder="e.g. V001"
-                    />
+                    <input type="text" id="prod-vendor" name="DEFAULT_VENDOR_CODE"
+                        class="input input-sm input-bordered w-full font-mono bg-base-100 text-sm" maxlength="50"
+                        placeholder="e.g. V001" />
                 </fieldset>
 
                 <fieldset class="fieldset md:col-span-12">
                     <label for="prod-description" class="label text-sm font-semibold text-primary">
                         Description
                     </label>
-                    <textarea
-                        id="prod-description"
-                        name="DESCRIPTION"
-                        rows="2"
+                    <textarea id="prod-description" name="DESCRIPTION" rows="2"
                         class="textarea textarea-sm textarea-bordered w-full bg-base-100 text-sm"
-                        placeholder="Technical notes or item description..."
-                    ></textarea>
+                        placeholder="Technical notes or item description..."></textarea>
                 </fieldset>
             </div>
         </div>
@@ -116,7 +91,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-2 mb-space-md">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-[20px] text-primary">schema</span>
-                    <h3 class="text-base font-bold text-primary uppercase">Dynamic Technical Specs (EXTRA_ATTRIBUTES)</h3>
+                    <h3 class="text-base font-bold text-primary uppercase">Dynamic Technical Specs</h3>
                 </div>
                 <span id="dynamic-specs-count" class="badge badge-sm badge-outline font-mono">0 fields</span>
             </div>

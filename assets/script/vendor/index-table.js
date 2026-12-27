@@ -189,7 +189,7 @@ async function createVendorsTable(data) {
 		{
 			data: "VND_NAME",
 			title: "Corporate Entity, Class &amp; Category",
-			className: "align-top py-3 min-w-[260px]",
+			className: "align-top py-3 min-w-[260px] sticky-column",
 			render: (data, type, row) => {
 				if (type !== "display")
 					return `${data || ""} ${row.VND_CLASS || ""} ${row.VND_CATEGORY || ""} ${row.VND_TAXNO || ""}`;
@@ -456,7 +456,7 @@ export function setActiveTab($tab) {
 export function resetAllFilters() {
 	$("#vendorSearchInput").val("");
 	clearSelect2("#vendorGroupFilter");
-	clearSelect2("#vendorCountryFilter");
+	clearSelect2("#vendorCountryFilctter");
 	clearSelect2("#vendorCurrencyFilter");
 	setActiveTab($('.vendor-status-tab[data-filter-tab="ALL"]'));
 }

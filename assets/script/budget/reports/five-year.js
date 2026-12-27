@@ -6,6 +6,7 @@ import { ChartManager } from "@amec/webasset/apexCharts";
 import { createTable } from "@amec/webasset/dataTable";
 import { showErrorMessage } from "@amec/webasset/utils";
 import { tableOpt, escapeHtml } from "../../utils.js";
+import { initSelect2 } from "../../select2.js";
 import { initBudgetShell } from "../shell.js";
 import { getReportFiveYear } from "../services/budgetApi.js";
 import { syncReportFilterBar, getReportFilterParams, exportReportToExcel } from "../components/reportFilterBar.js";
@@ -121,6 +122,7 @@ async function handleExport() {
 }
 
 $(async function () {
+	await initSelect2("#fy5-group-by", { width: "12rem" });
 	$(document).on("change", "#fy5-group-by", () => {
 		if (lastResp) renderView(lastResp);
 	});

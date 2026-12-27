@@ -6,6 +6,7 @@
  *   (Next FY Apr–Jun), Manual Override cell editor, and Reset to Auto button.
  */
 import { escapeHtml } from "../../utils.js";
+import { initSelect2 } from "../../select2.js";
 import {
 	FISCAL_MONTHS,
 	PAYMENT_OFFSETS,
@@ -384,6 +385,7 @@ export function renderWorkspaceGrid({ plan, categories, actuals, tab, editable, 
 			: renderMonthlyTable({ flatTree, lineMap, rollup, plan, actuals, tab, canEditTab, expandedPayIds });
 
 	$("#pe-grid-container").html(html);
+	initSelect2("#pe-grid-container .pe-offset-select");
 	updateSummaryPills(rollup.grand, plan.fiscalYear);
 }
 

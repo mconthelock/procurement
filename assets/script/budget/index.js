@@ -9,6 +9,7 @@
 import { ChartManager } from "@amec/webasset/apexCharts";
 import { showErrorMessage } from "@amec/webasset/utils";
 import { escapeHtml } from "../utils.js";
+import { initSelect2 } from "../select2.js";
 import { initBudgetShell } from "./shell.js";
 import { getDashboard } from "./services/budgetApi.js";
 import { FISCAL_MONTHS, fiscalYearLabel, monthLabel } from "./utils/fiscalCalendar.js";
@@ -244,6 +245,7 @@ async function loadDashboard({ allowed } = { allowed: true }) {
 }
 
 $(async function () {
+	await initSelect2("#dash-fy-select");
 	$(document).on("change", "#dash-fy-select", () => loadDashboard({ allowed: true }));
 	$(document).on("click", "#dash-refresh-btn", () => loadDashboard({ allowed: true }));
 	$(document).on("click", ".dash-chart-mode", function () {

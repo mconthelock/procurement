@@ -1,7 +1,7 @@
 <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
     <div class="card bg-base-100 p-4 shadow-sm border border-base-300 border-t-4 border-t-primary">
         <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-mute">Last Purchase Price (Read-Only)</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-mute">Last Purchase Price</span>
             <span class="material-symbols-outlined text-[20px] text-primary">lock</span>
         </div>
         <div id="summary-last-price" class="text-2xl font-bold font-mono text-primary mt-2">-</div>

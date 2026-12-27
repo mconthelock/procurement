@@ -8,12 +8,12 @@ class Vendors extends MY_Controller {
 
     public function index(){
         $this->breadcrumb->add('Vendor Directory');
-        $this->views('vendors/index', ['title' => 'nav-vnd-list']);
+        $this->views('vendors/index', ['title' => 'nav-vendors']);
     }
 
     public function list(){
         $this->breadcrumb->add('Vendor List (Indirect & Subcontractor)');
-        $this->views('vendors/list', ['title' => 'nav-vnd-list']);
+        $this->views('vendors/list', ['title' => 'nav-vendors']);
     }
 
     public function detail($id = ''){
@@ -21,7 +21,7 @@ class Vendors extends MY_Controller {
         $this->breadcrumb->add('Vendor Detail');
         $this->views('vendors/detail', [
             'id' => $id,
-            'title' => 'nav-vnd-list'
+            'title' => 'nav-vendors'
         ]);
     }
 

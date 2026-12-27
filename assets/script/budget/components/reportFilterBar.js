@@ -8,6 +8,7 @@ import ExcelJS from "exceljs";
 import { exportExcel } from "@amec/webasset/excel";
 import { showMessage } from "@amec/webasset/utils";
 import { getCategories, getGlAccounts } from "../services/budgetApi.js";
+import { initSelect2, syncSelect2Value } from "../../select2.js";
 import { can, isCompanyWide } from "../utils/roleGuard.js";
 
 let bound = false;
@@ -26,7 +27,7 @@ function syncModeBadge() {
 		.toggleClass("badge-success", !checked);
 }
 
-function populateOrgFilters() {
+async function populateOrgFilters() {
 	const user = currentUser;
 	const org = currentOrg;
 	const $div = $("#rpt-f-division").empty();
@@ -38,11 +39,12 @@ function populateOrgFilters() {
 		const own = org?.divisions?.find((d) => d.id === user.divisionId);
 		$div.append(new Option(own ? `${own.id} — ${own.name}` : user.divisionId, user.divisionId, true, true)).prop("disabled", true);
 	}
-	syncDeptFilter();
-	syncCcFilter();
+	await initSelect2("#rpt-f-division");
+	await syncDeptFilter();
+	await syncCcFilter();
 }
 
-function syncDeptFilter() {
+async function syncDeptFilter() {
 	const user = currentUser;
 	const org = currentOrg;
 	const divId = $("#rpt-f-division").val();
@@ -57,9 +59,10 @@ function syncDeptFilter() {
 			.filter((d) => !divId || d.divisionId === divId)
 			.forEach((d) => $dept.append(new Option(`${d.id} — ${d.name}`, d.id)));
 	}
+	await initSelect2("#rpt-f-dept");
 }
 
-function syncCcFilter() {
+async function syncCcFilter() {
 	const org = currentOrg;
 	const divId = $("#rpt-f-division").val();
 	const deptId = $("#rpt-f-dept").val();
@@ -67,6 +70,7 @@ function syncCcFilter() {
 	(org?.costCenters || [])
 		.filter((c) => (!divId || c.divisionId === divId) && (!deptId || c.deptId === deptId))
 		.forEach((c) => $cc.append(new Option(`${c.id} · ${c.name}`, c.id)));
+	await initSelect2("#rpt-f-cc");
 }
 
 async function ensureLookups() {
@@ -81,6 +85,7 @@ async function ensureLookups() {
 
 	const $gl = $("#rpt-f-gl").empty().append(new Option("All GL Accounts", ""));
 	gls.forEach((g) => $gl.append(new Option(`${g.code} — ${g.name}`, g.code)));
+	await initSelect2("#rpt-f-fy, #rpt-f-maintype, #rpt-f-gl");
 	lookupsLoaded = true;
 }
 
@@ -104,7 +109,7 @@ export async function syncReportFilterBar({ user, org, onChange, onExport }) {
 	onExportCb = onExport;
 
 	await ensureLookups();
-	populateOrgFilters();
+	await populateOrgFilters();
 
 	const allowPreview = can(user, "previewInReview");
 	const $wrap = $("#rpt-inreview-wrap");
@@ -118,13 +123,13 @@ export async function syncReportFilterBar({ user, org, onChange, onExport }) {
 
 	if (!bound) {
 		bound = true;
-		$(document).on("change", "#rpt-f-division", () => {
-			syncDeptFilter();
-			syncCcFilter();
+		$(document).on("change", "#rpt-f-division", async () => {
+			await syncDeptFilter();
+			await syncCcFilter();
 			onChangeCb?.(getReportFilterParams());
 		});
-		$(document).on("change", "#rpt-f-dept", () => {
-			syncCcFilter();
+		$(document).on("change", "#rpt-f-dept", async () => {
+			await syncCcFilter();
 			onChangeCb?.(getReportFilterParams());
 		});
 		$(document).on("change", "#rpt-f-fy, #rpt-f-cc, #rpt-f-maintype, #rpt-f-gl", () => {
@@ -134,11 +139,12 @@ export async function syncReportFilterBar({ user, org, onChange, onExport }) {
 			syncModeBadge();
 			onChangeCb?.(getReportFilterParams());
 		});
-		$(document).on("click", "#rpt-f-reset", () => {
-			$("#rpt-f-fy").val("2026");
-			$("#rpt-f-maintype, #rpt-f-gl").val("");
+		$(document).on("click", "#rpt-f-reset", async () => {
+			syncSelect2Value("#rpt-f-fy", "2026");
+			syncSelect2Value("#rpt-f-maintype", "");
+			syncSelect2Value("#rpt-f-gl", "");
 			$("#rpt-f-inreview").prop("checked", false);
-			populateOrgFilters();
+			await populateOrgFilters();
 			syncModeBadge();
 			onChangeCb?.(getReportFilterParams());
 		});

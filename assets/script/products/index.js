@@ -18,8 +18,8 @@ import {
 	initCategorySelect2,
 	initVendorFilterSelect2,
 } from "./shared.js";
+import { initSelect2, syncSelect2Value } from "../select2.js";
 import { productsTable } from "./table.js";
-import { modalProduct } from "./modal-product.js";
 
 const state = {
 	flatCategories: [],
@@ -144,17 +144,11 @@ function bindEvents() {
 		.off("click.prod-page", "#btn-reset-filters")
 		.on("click.prod-page", "#btn-reset-filters", () => {
 			$("#filter-keyword").val("");
-			$("#filter-category").val("").trigger("change");
-			$("#filter-product-type").val("");
-			$("#filter-status").val("");
-			$("#filter-vendor").val("").trigger("change");
+			syncSelect2Value("#filter-category", "");
+			syncSelect2Value("#filter-product-type", "");
+			syncSelect2Value("#filter-status", "");
+			syncSelect2Value("#filter-vendor", "");
 			productsTable.reload(true);
-		});
-
-	$(document)
-		.off("click.prod-page", "#btn-open-create-product")
-		.on("click.prod-page", "#btn-open-create-product", () => {
-			modalProduct.open();
 		});
 
 	$(document)
@@ -179,14 +173,7 @@ $(async () => {
 			placeholder: "All Categories",
 		});
 		await initVendorFilterSelect2("#filter-vendor", []);
-
-		modalProduct.init({
-			onCreated: async () => {
-				await loadSummary();
-				productsTable.reload(true);
-			},
-		});
-		modalProduct.setCategories(state.flatCategories);
+		await initSelect2("#filter-product-type, #filter-status");
 
 		productsTable.init({
 			flatCategories: state.flatCategories,

@@ -2,6 +2,7 @@
  * Phase 2: Category Tree Manager (/budget/categories)
  */
 import { showMessage, showErrorMessage, showConfirm } from "@amec/webasset/utils";
+import { initSelect2, syncSelect2Value } from "../../select2.js";
 import { initBudgetShell } from "../shell.js";
 import { getCategories, saveCategory } from "../services/budgetApi.js";
 import { can } from "../utils/roleGuard.js";
@@ -87,7 +88,7 @@ function bindEvents() {
 
 	$(document).on("click", "#cat-filter-reset", () => {
 		$("#cat-search").val("");
-		$("#cat-scope-filter").val("ALL");
+		syncSelect2Value("#cat-scope-filter", "ALL");
 		if ($("#cat-show-inactive").is(":checked")) {
 			$("#cat-show-inactive").prop("checked", false);
 			loadCategories();
@@ -170,6 +171,7 @@ function bindEvents() {
 }
 
 $(async function () {
+	await initSelect2("#cat-scope-filter");
 	bindEvents();
 	await initBudgetShell({
 		onRoleChange: async ({ user, org, allowed }) => {

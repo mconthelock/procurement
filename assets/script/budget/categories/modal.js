@@ -8,6 +8,7 @@ import "@amec/webasset/css/select2.min.css";
 import { setSelect2, destroySelect2 } from "@amec/webasset/select2";
 import { showMessage, showErrorMessage, showConfirm } from "@amec/webasset/utils";
 import { saveCategory } from "../services/budgetApi.js";
+import { initSelect2 } from "../../select2.js";
 
 select2();
 
@@ -120,6 +121,7 @@ export async function openCategoryModal({ mode, node = null, parent = null, user
 	syncPoolOwnerVisibility();
 
 	getDialog()?.showModal();
+	await initSelect2("#cat-f-scope");
 	$("#cat-f-name").trigger("focus");
 }
 

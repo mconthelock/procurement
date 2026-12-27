@@ -18,9 +18,6 @@
 
         {{-- Section 4: Server-Side Product Catalog DataTable --}}
         @include('Products/index/table')
-
-        {{-- Quick Create / Edit Product Modal --}}
-        @include('Products/index/modal-product')
     </main>
 @endsection
 

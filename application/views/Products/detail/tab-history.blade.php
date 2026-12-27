@@ -1,6 +1,6 @@
 <div id="tab-history" class="product-tab-panel hidden p-space-lg space-y-space-md">
     <div>
-        <h2 class="text-base font-bold text-primary uppercase">Price Change Audit Trail (PRODUCT_PRICE_HISTORY)</h2>
+        <h2 class="text-base font-bold text-primary uppercase">Price Change Audit Trail</h2>
         <p class="text-xs text-mute">
             Immutable snapshot of every approved price change for legal &amp; audit traceability.
         </p>

@@ -3,6 +3,7 @@
  * Restricted to ACCOUNTING and ADMIN roles. Supports N:1 inline & bulk GL assignment.
  */
 import { setSelect2, destroySelect2 } from "@amec/webasset/select2";
+import { initSelect2, syncSelect2Value } from "../../select2.js";
 import { showMessage, showErrorMessage, showConfirm } from "@amec/webasset/utils";
 import { initBudgetShell } from "../shell.js";
 import { getGlAccounts, getGlMappings, saveGlMapping } from "../services/budgetApi.js";
@@ -21,24 +22,27 @@ const state = {
 	initializedFilters: false,
 };
 
-function populateOrgFilters(org) {
+async function populateOrgFilters(org) {
 	const $div = $("#gl-filter-division").empty().append(new Option("All Divisions", ""));
 	(org?.divisions || []).forEach((d) => $div.append(new Option(`${d.id} — ${d.name}`, d.id)));
-	populateDeptFilter(org, "");
+	await initSelect2("#gl-filter-division, #gl-filter-status");
+	await populateDeptFilter(org, "");
 }
 
-function populateDeptFilter(org, divisionId) {
+async function populateDeptFilter(org, divisionId) {
 	const $dept = $("#gl-filter-dept").empty().append(new Option("All Departments", ""));
 	(org?.departments || [])
 		.filter((d) => !divisionId || d.divisionId === divisionId)
 		.forEach((d) => $dept.append(new Option(`${d.id} — ${d.name}`, d.id)));
+	await initSelect2("#gl-filter-dept");
 }
 
-function populateMainTypes(leaves) {
+async function populateMainTypes(leaves) {
 	const cur = $("#gl-filter-maintype").val() || "";
 	const codes = [...new Set(leaves.map((l) => l.mainTypeCode))].sort();
 	const $mt = $("#gl-filter-maintype").empty().append(new Option("All Types", ""));
 	codes.forEach((c) => $mt.append(new Option(`Type ${c}`, c, false, c === cur)));
+	await initSelect2("#gl-filter-maintype");
 }
 
 async function initBulkSelect(glAccounts) {
@@ -76,7 +80,7 @@ async function loadData() {
 			await initBulkSelect(state.glAccounts);
 		}
 		if (!state.initializedFilters) {
-			populateOrgFilters(state.org);
+			await populateOrgFilters(state.org);
 			state.initializedFilters = true;
 		}
 
@@ -84,7 +88,7 @@ async function loadData() {
 		const allLeaves = await getGlMappings({ status: "ALL" });
 		state.allLeaves = allLeaves;
 		updateStats(allLeaves);
-		populateMainTypes(allLeaves);
+		await populateMainTypes(allLeaves);
 
 		const filtered = await getGlMappings({
 			divisionId: $("#gl-filter-division").val() || undefined,
@@ -153,16 +157,16 @@ function bindEvents() {
 		onInlineSave: handleInlineSave,
 	});
 
-	$(document).on("change", "#gl-filter-division", function () {
-		populateDeptFilter(state.org, $(this).val());
+	$(document).on("change", "#gl-filter-division", async function () {
+		await populateDeptFilter(state.org, $(this).val());
 		loadData();
 	});
 	$(document).on("change", "#gl-filter-dept, #gl-filter-maintype, #gl-filter-status", () => loadData());
-	$(document).on("click", "#gl-filter-reset", () => {
-		$("#gl-filter-division").val("");
-		populateDeptFilter(state.org, "");
-		$("#gl-filter-maintype").val("");
-		$("#gl-filter-status").val("ALL");
+	$(document).on("click", "#gl-filter-reset", async () => {
+		syncSelect2Value("#gl-filter-division", "");
+		await populateDeptFilter(state.org, "");
+		syncSelect2Value("#gl-filter-maintype", "");
+		syncSelect2Value("#gl-filter-status", "ALL");
 		loadData();
 	});
 

@@ -72,3 +72,20 @@ export async function rejectQuotation(id, data = {}) {
 		data,
 	});
 }
+
+export async function parseQuotationDocument(formData) {
+	return fetchUtils({
+		url: `${BASE_URL}/parse-document`,
+		method: "POST",
+		data: formData,
+		timeout: 180000,
+	});
+}
+
+export async function rematchQuotationProducts(data = {}) {
+	return fetchUtils({
+		url: `${BASE_URL}/match-products`,
+		method: "POST",
+		data,
+	});
+}

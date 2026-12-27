@@ -25,13 +25,15 @@
             <span class="material-symbols-outlined text-[18px]">arrow_back</span>
             <span>Back to Catalog</span>
         </a>
-        <a href="{{ $_ENV['APP_ENV'] }}/Quotations" class="btn btn-sm btn-outline border-primary gap-1.5">
-            <span class="material-symbols-outlined text-[18px]">request_quote</span>
-            <span>Manage Quotations</span>
-        </a>
+        @if (($mode ?? 'edit') !== 'create')
+            <a href="{{ $_ENV['APP_ENV'] }}/Quotations" class="btn btn-sm btn-outline border-primary gap-1.5">
+                <span class="material-symbols-outlined text-[18px]">request_quote</span>
+                <span>Manage Quotations</span>
+            </a>
+        @endif
         <button type="button" id="btn-save-product" class="btn btn-sm btn-primary gap-1.5">
             <span class="material-symbols-outlined text-[18px]">save</span>
-            <span>Save Product</span>
+            <span>{{ ($mode ?? 'edit') === 'create' ? 'Create Product' : 'Save Product' }}</span>
         </button>
     </div>
 </div>

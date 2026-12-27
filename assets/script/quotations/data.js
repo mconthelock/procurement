@@ -7,6 +7,8 @@ import {
 	submitQuotation,
 	approveQuotation,
 	rejectQuotation,
+	parseQuotationDocument,
+	rematchQuotationProducts,
 } from "../service/quotations.js";
 import { getProducts } from "../service/products.js";
 
@@ -19,6 +21,8 @@ export {
 	submitQuotation,
 	approveQuotation,
 	rejectQuotation,
+	parseQuotationDocument,
+	rematchQuotationProducts,
 	getProducts,
 };
 

@@ -6,6 +6,7 @@ import { ChartManager } from "@amec/webasset/apexCharts";
 import { createTable } from "@amec/webasset/dataTable";
 import { showErrorMessage } from "@amec/webasset/utils";
 import { tableOpt, escapeHtml } from "../../utils.js";
+import { initSelect2 } from "../../select2.js";
 import { initBudgetShell } from "../shell.js";
 import { getReportActualVsBudget } from "../services/budgetApi.js";
 import { syncReportFilterBar, getReportFilterParams, exportReportToExcel } from "../components/reportFilterBar.js";
@@ -165,11 +166,16 @@ async function handleExport() {
 }
 
 $(async function () {
+	await initSelect2("#avb-month-select", { width: "10rem" });
+	$("#avb-month-select").next(".select2-container").addClass("hidden");
+
 	$(document).on("click", ".avb-mode-btn", function () {
 		viewMode = $(this).data("view-mode");
 		$(".avb-mode-btn").removeClass("btn-primary").addClass("btn-outline border-base-300");
 		$(this).removeClass("btn-outline border-base-300").addClass("btn-primary");
-		$("#avb-month-select").toggleClass("hidden", viewMode !== "MONTHLY");
+		const hideMonth = viewMode !== "MONTHLY";
+		$("#avb-month-select").toggleClass("hidden", hideMonth);
+		$("#avb-month-select").next(".select2-container").toggleClass("hidden", hideMonth);
 		if (lastResp) {
 			renderChart(lastResp);
 			renderTable(lastResp);

@@ -4,6 +4,7 @@ import { showLoader } from "@amec/webasset/preloader";
 import { showMessage } from "@amec/webasset/utils";
 import { createTable } from "@amec/webasset/dataTable";
 import { tableOpt, escapeHtml, escapeAttribute } from "../utils.js";
+import { initSelect2, syncSelect2Value } from "../select2.js";
 import { searchPurchaseOrderReport } from "../service/index.js";
 import {
 	STATUS_CONFIG,
@@ -56,7 +57,7 @@ function countActiveCriteria(c) {
 	return keys.filter((k) => Boolean(c[k])).length;
 }
 
-function populateCriteriaSelects(orders) {
+async function populateCriteriaSelects(orders) {
 	const $vendor = $("#rpt-vendor");
 	const $plant = $("#rpt-plant");
 	const $buyer = $("#rpt-buyer");
@@ -96,6 +97,10 @@ function populateCriteriaSelects(orders) {
 			`<option value="${escapeAttribute(buyer)}">${escapeHtml(buyer)}</option>`,
 		);
 	});
+
+	await initSelect2(
+		"#rpt-vendor, #rpt-plant, #rpt-date-type, #rpt-status, #rpt-priority, #rpt-buyer",
+	);
 }
 
 function filterOrdersLocally(orders, c) {
@@ -564,15 +569,15 @@ $(document).on("click", ".js-date-preset", function () {
 		$("#rpt-date-from").val("");
 		$("#rpt-date-to").val("");
 	} else if (preset === "THIS_MONTH") {
-		$("#rpt-date-type").val("ISSUE_DATE");
+		syncSelect2Value("#rpt-date-type", "ISSUE_DATE");
 		$("#rpt-date-from").val(today.startOf("month").format("YYYY-MM-DD"));
 		$("#rpt-date-to").val(today.endOf("month").format("YYYY-MM-DD"));
 	} else if (preset === "LAST_30") {
-		$("#rpt-date-type").val("ISSUE_DATE");
+		syncSelect2Value("#rpt-date-type", "ISSUE_DATE");
 		$("#rpt-date-from").val(today.subtract(30, "day").format("YYYY-MM-DD"));
 		$("#rpt-date-to").val(today.format("YYYY-MM-DD"));
 	} else if (preset === "NEXT_7") {
-		$("#rpt-date-type").val("TARGET_DELIVERY");
+		syncSelect2Value("#rpt-date-type", "TARGET_DELIVERY");
 		$("#rpt-date-from").val(today.format("YYYY-MM-DD"));
 		$("#rpt-date-to").val(today.add(7, "day").format("YYYY-MM-DD"));
 	}
@@ -582,6 +587,12 @@ $(document).on("click", ".js-date-preset", function () {
 
 $(document).on("click", "#rpt-reset-btn", function () {
 	$("#poReportSearchForm")[0].reset();
+	syncSelect2Value("#rpt-vendor", "");
+	syncSelect2Value("#rpt-plant", "");
+	syncSelect2Value("#rpt-date-type", "ISSUE_DATE");
+	syncSelect2Value("#rpt-status", "");
+	syncSelect2Value("#rpt-priority", "");
+	syncSelect2Value("#rpt-buyer", "");
 	$("#rpt-quick-filter").val("");
 	$("#poReportSearchForm").trigger("submit");
 });
@@ -719,7 +730,7 @@ $(document).ready(async () => {
 			console.warn("Using sample PO dataset for report:", error);
 			allOrders = [...SAMPLE_ORDERS];
 		}
-		populateCriteriaSelects(allOrders);
+		await populateCriteriaSelects(allOrders);
 		filteredOrders = [...allOrders];
 		updateReportKpis(filteredOrders);
 		await renderReportTable(filteredOrders);

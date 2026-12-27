@@ -1,7 +1,7 @@
 <div id="tab-prices" class="product-tab-panel hidden p-space-lg space-y-space-md">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-            <h2 class="text-base font-bold text-primary uppercase">Active Vendor Prices (PRODUCT_PRICES)</h2>
+            <h2 class="text-base font-bold text-primary uppercase">Active Vendor Prices</h2>
             <p class="text-xs text-mute">
                 All active prices are synced exclusively from approved Quotations. Direct price editing is disabled.
             </p>

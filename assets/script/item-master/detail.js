@@ -2,6 +2,7 @@ import { showLoader } from "@amec/webasset/preloader";
 import { showErrorMessage, showMessage } from "@amec/webasset/utils";
 import { currentUser } from "@amec/webasset/api/amec";
 import { escapeHtml, escapeAttribute } from "../utils.js";
+import { initSelect2, syncSelect2Value } from "../select2.js";
 import {
 	getIimByProd,
 	getItemMasterServerSide,
@@ -433,17 +434,18 @@ function switchTab(tabId) {
 	$(`#${tabId}`).removeClass("hidden").addClass("flex");
 }
 
-function openOriginEditor() {
+async function openOriginEditor() {
 	if (!currentItem) return;
 	switchTab("tab-procurement");
 	const mode = String(currentItem.COUNTRY_MODE ?? 0);
 	$(`input[name="origin-mode"][value="${mode}"]`).prop("checked", true);
-	$("#origin-edit-type").val(currentItem.ORIGIN_TYPE || "");
+	syncSelect2Value("#origin-edit-type", currentItem.ORIGIN_TYPE || "");
 	$("#origin-edit-country").val(currentItem.COUNTRY || "");
 	$("#origin-edit-mfg-name").val(currentItem.MFG_NAME || "");
 	$("#origin-edit-mfg-addr").val(currentItem.MFG_ADDRESS || "");
 	$("#origin-view-panel").addClass("hidden");
 	$("#origin-edit-form").removeClass("hidden").addClass("flex");
+	await initSelect2("#origin-edit-type");
 }
 
 function closeOriginEditor() {

@@ -4,6 +4,7 @@
 import { setDatePicker } from "@amec/webasset/flatpickr";
 import { showMessage, showErrorMessage } from "@amec/webasset/utils";
 import { saveCycle } from "../services/budgetApi.js";
+import { initSelect2 } from "../../select2.js";
 
 let onSavedCb = null;
 let pickersInitialized = false;
@@ -27,7 +28,7 @@ function ensureDatePickers() {
 	pickersInitialized = true;
 }
 
-export function openCycleModal({ cycle = null, defaultFy = 2026, onSaved } = {}) {
+export async function openCycleModal({ cycle = null, defaultFy = 2026, onSaved } = {}) {
 	onSavedCb = onSaved;
 	ensureDatePickers();
 
@@ -42,6 +43,7 @@ export function openCycleModal({ cycle = null, defaultFy = 2026, onSaved } = {})
 
 	syncCycleTypeUi();
 	getDialog()?.showModal();
+	await initSelect2("#cyc-f-type, #cyc-f-status, #cyc-f-lock-month");
 }
 
 export function bindCycleModalEvents() {

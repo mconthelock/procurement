@@ -4,6 +4,7 @@ import { defaultExcel, exportExcel } from "@amec/webasset/excel";
 import { showLoader } from "@amec/webasset/preloader";
 import { showErrorMessage, showMessage } from "@amec/webasset/utils";
 import { tableOpt, escapeHtml, escapeAttribute } from "../utils.js";
+import { initSelect2, syncSelect2Value } from "../select2.js";
 import {
 	getItemMasterServerSide,
 	getItemPlanners,
@@ -463,6 +464,7 @@ async function populateFilters() {
 				);
 			});
 		}
+		await initSelect2("#planner, #country");
 	} catch (error) {
 		console.warn("Filter population warning:", error);
 	} finally {
@@ -500,7 +502,8 @@ function bindEvents() {
 
 	$(document).on("click", "#reset-filter", function () {
 		$("#purcode, #drawing, #partname").val("");
-		$("#planner, #country").val("");
+		syncSelect2Value("#planner", "");
+		syncSelect2Value("#country", "");
 		activeTab = "ALL";
 		$(".item-status-tab")
 			.removeClass("font-bold text-primary border-primary")

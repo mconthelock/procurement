@@ -1,5 +1,6 @@
 import $ from "jquery";
 import { setSelect2, destroySelect2 } from "@amec/webasset/select2";
+import { initSelect2, syncSelect2Value } from "../select2.js";
 import {
 	showMessage,
 	showErrorMessage,
@@ -119,6 +120,7 @@ export const modalAttribute = {
 			dialog.showModal();
 		}
 
+		await initSelect2("#attr-modal-data-type, #attr-modal-option-source");
 		await this.populateFunctionSelect2(prefill?.FUNCTION_NAME || "");
 	},
 
@@ -143,6 +145,7 @@ export const modalAttribute = {
 			dialog.showModal();
 		}
 
+		await initSelect2("#attr-modal-data-type, #attr-modal-option-source");
 		await this.populateFunctionSelect2(attr.FUNCTION_NAME || "");
 	},
 
@@ -178,10 +181,10 @@ export const modalAttribute = {
 			.on("change.attr-modal", "#attr-modal-data-type", function () {
 				const type = $(this).val();
 				if (type === "option" && $("#attr-modal-option-source").val() === "none") {
-					$("#attr-modal-option-source").val("fixed");
+					syncSelect2Value("#attr-modal-option-source", "fixed");
 					self.syncOptionSourceUI();
 				} else if (type !== "option") {
-					$("#attr-modal-option-source").val("none");
+					syncSelect2Value("#attr-modal-option-source", "none");
 					self.syncOptionSourceUI();
 				}
 			});

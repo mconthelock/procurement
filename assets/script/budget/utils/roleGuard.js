@@ -119,7 +119,7 @@ export const scopeLabel = (user, org) => {
  * @param {HTMLElement|string} container
  * @param {{ org:{divisions:any[],departments:any[],costCenters:any[]}, onChange?:(user)=>void }} opt
  */
-export function renderRoleSwitcher(container, { org, onChange } = {}) {
+export function renderRoleSwitcher(container, { org, onChange, onScopeUpdate } = {}) {
 	const user = getCurrentUser();
 	const $box = $(container).empty();
 	const $role = $('<select class="select select-sm w-44 font-mono" aria-label="Mock role"></select>');
@@ -160,6 +160,7 @@ export function renderRoleSwitcher(container, { org, onChange } = {}) {
 
 	$role.on("change", () => {
 		fillScope($role.val());
+		onScopeUpdate?.($scope);
 		apply();
 	});
 	$scope.on("change", apply);

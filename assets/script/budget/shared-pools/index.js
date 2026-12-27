@@ -6,6 +6,7 @@ import "@amec/webasset/css/dataTable.min.css";
 import { createTable } from "@amec/webasset/dataTable";
 import { showErrorMessage } from "@amec/webasset/utils";
 import { tableOpt, escapeHtml } from "../../utils.js";
+import { initSelect2 } from "../../select2.js";
 import { initBudgetShell } from "../shell.js";
 import { getSharedPools, getSharedPoolConsumers } from "../services/budgetApi.js";
 import { sum } from "../utils/fiscalCalendar.js";
@@ -179,6 +180,7 @@ async function loadPools() {
 }
 
 $(async function () {
+	await initSelect2("#sp-fy-select");
 	$(document).on("change", "#sp-fy-select", loadPools);
 	$(document).on("click", ".sp-consumers-btn", function () {
 		openConsumerModal($(this).data("cat-id"));

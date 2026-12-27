@@ -2,6 +2,7 @@ import $ from "jquery";
 import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import { setDatePicker } from "@amec/webasset/flatpickr";
+import { dragDropInit, handleFiles, getDropFiles } from "@amec/webasset/dragdrop";
 import { showLoader } from "@amec/webasset/preloader";
 import {
 	showMessage,
@@ -13,6 +14,8 @@ import {
 	getQuotationById,
 	createQuotation,
 	updateQuotation,
+	parseQuotationDocument,
+	rematchQuotationProducts,
 	getProducts,
 } from "./data.js";
 import {
@@ -27,7 +30,31 @@ const state = {
 	quotationId: null,
 	quotation: null,
 	products: [],
+	isScanning: false,
 };
+
+const OCR_FIELD_NAME = "qt-ocr-file";
+const ALLOWED_OCR_EXT = /\.(pdf|jpe?g|png|webp)$/i;
+const MAX_OCR_SIZE_BYTES = 15 * 1024 * 1024;
+
+function initOcrDragDrop() {
+	const $container = $("#qt-ocr-dropzone-container");
+	if (!$container.length) return;
+	$container.html(
+		dragDropInit({
+			id: OCR_FIELD_NAME,
+			name: OCR_FIELD_NAME,
+			multiple: false,
+			accept: ".pdf,.jpg,.jpeg,.png,.webp",
+			height: "h-auto",
+			text: "ลากไฟล์ใบเสนอราคา (PDF / JPG / PNG / WEBP) มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์ (สแกน OCR + จับคู่สินค้าด้วย AI อัตโนมัติ)",
+		}),
+	);
+	$container
+		.find(".dropZone")
+		.removeClass("min-h-60 rounded-lg")
+		.addClass("min-h-24 p-2");
+}
 
 function updatePdfPreviewState() {
 	const url = ($("#qt-document-url").val() || "").trim();
@@ -39,7 +66,138 @@ function setFormLocked(locked) {
 	$("#form-quotation-header")
 		.find("input, select, textarea")
 		.prop("disabled", locked);
+	$("#qt-ocr-dropzone-section").toggleClass("hidden", locked);
+	$("#btn-rematch-qt-items")
+		.prop("disabled", locked)
+		.toggleClass("hidden", locked);
 	itemsGrid.setLocked(locked);
+}
+
+function updateOcrSummaryBanner({ ocr, summary } = {}) {
+	if (!summary) {
+		$("#qt-ocr-summary-banner").addClass("hidden");
+		return;
+	}
+	const metaParts = [];
+	if (ocr?.filename) metaParts.push(ocr.filename);
+	if (ocr?.pageCount) metaParts.push(`${ocr.pageCount} page(s)`);
+	if (ocr?.elapsedMs) metaParts.push(`${(ocr.elapsedMs / 1000).toFixed(1)}s`);
+	if (ocr?.vendorCatalogCount) {
+		metaParts.push(`Vendor catalog: ${ocr.vendorCatalogCount} items`);
+	}
+	$("#qt-ocr-meta-text").text(metaParts.join(" · "));
+	$("#qt-ocr-stat-matched").text(`Matched: ${summary.autoMatched ?? 0}`);
+	$("#qt-ocr-stat-review").text(`Review: ${summary.needsReview ?? 0}`);
+	$("#qt-ocr-stat-new").text(`New/Unmatched: ${summary.potentialNew ?? 0}`);
+	$("#qt-ocr-summary-banner").removeClass("hidden");
+}
+
+function getPreviewType(url) {
+	return /\.(jpe?g|png|webp|gif)(\?.*)?$/i.test(url) ? "image" : "pdf";
+}
+
+async function handleUploadAndScan(file) {
+	if (!file || state.isScanning) return;
+
+	if (!ALLOWED_OCR_EXT.test(file.name || "")) {
+		showErrorMessage("รองรับเฉพาะไฟล์ PDF, JPG, PNG และ WEBP เท่านั้น");
+		return;
+	}
+	if (file.size > MAX_OCR_SIZE_BYTES) {
+		showErrorMessage("ขนาดไฟล์ต้องไม่เกิน 15 MB");
+		return;
+	}
+
+	const currentVendor = ($("#qt-vendor-code").val() || "").trim();
+	const formData = new FormData();
+	formData.append("file", file);
+	if (currentVendor) {
+		formData.append("vendorCode", currentVendor);
+	}
+
+	state.isScanning = true;
+	showLoader({ show: true });
+	try {
+		const res = await parseQuotationDocument(formData);
+
+		if (res?.document?.url) {
+			$("#qt-document-url").val(res.document.url);
+			updatePdfPreviewState();
+		}
+
+		const header = res?.header || {};
+		if (header.QUOTATION_NO) $("#qt-no").val(header.QUOTATION_NO);
+		if (header.QUOTATION_DATE) $("#qt-date").val(header.QUOTATION_DATE);
+		if (header.VALID_FROM) $("#qt-valid-from").val(header.VALID_FROM);
+		if (header.VALID_TO) $("#qt-valid-to").val(header.VALID_TO);
+		if (header.REMARKS && !$("#qt-remarks").val()) {
+			$("#qt-remarks").val(header.REMARKS);
+		}
+
+		if (header.VENDOR_CODE && !currentVendor) {
+			const $vendorSelect = $("#qt-vendor-code");
+			if (
+				$vendorSelect.find(`option[value="${CSS.escape(header.VENDOR_CODE)}"]`)
+					.length === 0
+			) {
+				const label = header.VENDOR_NAME
+					? `${header.VENDOR_CODE} — ${header.VENDOR_NAME}`
+					: header.VENDOR_CODE;
+				$vendorSelect.append(
+					$("<option>")
+						.val(header.VENDOR_CODE)
+						.text(label)
+						.attr("data-vendor-name", header.VENDOR_NAME || ""),
+				);
+			}
+			$vendorSelect.val(header.VENDOR_CODE).trigger("change.select2");
+		}
+		if (header.VENDOR_NAME && !$("#qt-vendor-name").val()) {
+			$("#qt-vendor-name").val(header.VENDOR_NAME);
+		}
+
+		const parsedItems = Array.isArray(res?.items) ? res.items : [];
+		await itemsGrid.renderItems(parsedItems);
+		updateOcrSummaryBanner({ ocr: res?.ocr, summary: res?.summary });
+
+		const sum = res?.summary || {};
+		showMessage(
+			`OCR เสร็จสิ้น: พบ ${sum.totalItems ?? parsedItems.length} รายการ (จับคู่อัตโนมัติ ${sum.autoMatched ?? 0}, รอตรวจ ${sum.needsReview ?? 0}, ใหม่ ${sum.potentialNew ?? 0})`,
+			"success",
+		);
+	} catch (error) {
+		showErrorMessage(
+			extractApiError(error, "Failed to scan quotation document with OCR"),
+		);
+	} finally {
+		state.isScanning = false;
+		showLoader({ show: false });
+	}
+}
+
+async function handleRematchProducts() {
+	const rawItems = itemsGrid.getRawItemsForRematch();
+	if (rawItems.length === 0) {
+		showErrorMessage("No OCR-scanned items available to re-match");
+		return;
+	}
+	const vendorCode = ($("#qt-vendor-code").val() || "").trim();
+
+	showLoader({ show: true });
+	try {
+		const res = await rematchQuotationProducts({
+			vendorCode: vendorCode || undefined,
+			items: rawItems,
+		});
+		const rematched = Array.isArray(res?.items) ? res.items : [];
+		await itemsGrid.renderItems(rematched);
+		updateOcrSummaryBanner({ summary: res?.summary });
+		showMessage("Re-matched products against selected vendor", "success");
+	} catch (error) {
+		showErrorMessage(extractApiError(error, "Failed to re-match products"));
+	} finally {
+		showLoader({ show: false });
+	}
 }
 
 function renderStatusHeader(qt) {
@@ -200,6 +358,34 @@ function bindEvents() {
 		);
 
 	$(document)
+		.off("change.qt-detail", `#${OCR_FIELD_NAME}`)
+		.on("change.qt-detail", `#${OCR_FIELD_NAME}`, async function () {
+			await handleFiles({ element: $(this) });
+			const file = getDropFiles()[OCR_FIELD_NAME]?.[0] || this.files?.[0];
+			if (file) {
+				await handleUploadAndScan(file);
+			}
+		});
+
+	$(document)
+		.off("drop.qt-detail", "#qt-ocr-dropzone-container .dropZone")
+		.on("drop.qt-detail", "#qt-ocr-dropzone-container .dropZone", (e) => {
+			const droppedFile = e.originalEvent?.dataTransfer?.files?.[0];
+			setTimeout(() => {
+				const file = getDropFiles()[OCR_FIELD_NAME]?.[0] || droppedFile;
+				if (file) {
+					handleUploadAndScan(file);
+				}
+			}, 50);
+		});
+
+	$(document)
+		.off("click.qt-detail", "#btn-rematch-qt-items")
+		.on("click.qt-detail", "#btn-rematch-qt-items", () => {
+			handleRematchProducts();
+		});
+
+	$(document)
 		.off("click.qt-detail", "#btn-preview-qt-pdf")
 		.on("click.qt-detail", "#btn-preview-qt-pdf", () => {
 			const url = ($("#qt-document-url").val() || "").trim();
@@ -207,7 +393,7 @@ function bindEvents() {
 			Fancybox.show([
 				{
 					src: url,
-					type: "pdf",
+					type: getPreviewType(url),
 					caption: $("#qt-no").val() || "Quotation Document",
 				},
 			]);
@@ -232,6 +418,7 @@ $(async () => {
 	setDatePicker({ element: "#qt-valid-from", dateFormat: "Y-m-d" });
 	setDatePicker({ element: "#qt-valid-to", dateFormat: "Y-m-d" });
 
+	initOcrDragDrop();
 	itemsGrid.init({ products: [] });
 	approvalController.init({
 		quotationId: state.quotationId,

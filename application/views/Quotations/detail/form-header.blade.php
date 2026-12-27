@@ -90,22 +90,32 @@
             />
         </fieldset>
 
+        <fieldset id="qt-ocr-dropzone-section" class="fieldset md:col-span-12">
+            <label class="label text-sm font-semibold text-primary">
+                Upload &amp; Scan Quotation (OpenThai OCR + AI Product Mapping)
+            </label>
+            <div id="qt-ocr-dropzone-container" class="w-full bg-base-100"></div>
+            <p class="text-xs text-mute mt-1">
+                Tip: เลือก <strong>Vendor Code</strong> ก่อนลากหรือเลือกไฟล์ เพื่อให้ AI จับคู่สินค้าของ Vendor นั้นได้แม่นยำขึ้น — ไฟล์จะถูกบันทึกเก็บไว้อ้างอิงทันทีโดยไม่ต้องอัปโหลดซ้ำ (รองรับ PDF, JPG, PNG, WEBP สูงสุด 15 MB)
+            </p>
+        </fieldset>
+
         <fieldset class="fieldset md:col-span-8">
             <label for="qt-document-url" class="label text-sm font-semibold text-primary">
-                Reference Quotation Document (PDF URL)
+                Reference Quotation Document (PDF / Image URL)
             </label>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <input
                     type="url"
                     id="qt-document-url"
                     name="DOCUMENT_URL"
                     class="input input-sm input-bordered grow font-mono bg-base-100 text-sm"
-                    placeholder="https://.../quotation.pdf"
+                    placeholder="Auto-filled after OCR upload, or paste document URL..."
                     maxlength="500"
                 />
                 <button type="button" id="btn-preview-qt-pdf" class="btn btn-sm btn-outline border-primary gap-1.5" disabled>
                     <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
-                    <span>Preview PDF</span>
+                    <span>Preview</span>
                 </button>
             </div>
         </fieldset>
@@ -118,6 +128,25 @@
                 Not yet approved
             </div>
         </fieldset>
+
+        <div id="qt-ocr-summary-banner" class="md:col-span-12 hidden bg-base-200 border border-base-300 border-l-4 border-l-primary p-space-md">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <span class="material-symbols-outlined text-[20px] text-primary">auto_awesome</span>
+                    <strong class="text-primary">OCR &amp; AI Mapping Summary</strong>
+                    <span id="qt-ocr-meta-text" class="text-xs font-mono text-mute"></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="qt-ocr-stat-matched" class="badge badge-sm badge-success font-mono">Matched: 0</span>
+                    <span id="qt-ocr-stat-review" class="badge badge-sm badge-warning font-mono">Review: 0</span>
+                    <span id="qt-ocr-stat-new" class="badge badge-sm badge-error font-mono">New/Unmatched: 0</span>
+                    <button type="button" id="btn-rematch-qt-items" class="btn btn-sm btn-outline border-primary gap-1">
+                        <span class="material-symbols-outlined text-[16px]">sync</span>
+                        <span>Re-match Vendor Products</span>
+                    </button>
+                </div>
+            </div>
+        </div>
 
         <fieldset class="fieldset md:col-span-12">
             <label for="qt-remarks" class="label text-sm font-semibold text-primary">

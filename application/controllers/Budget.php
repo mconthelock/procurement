@@ -39,6 +39,18 @@ class Budget extends MY_Controller {
         );
     }
 
+    public function approval_rules() {
+        $this->breadcrumb->add('Budget Management', base_url('budget'));
+        $this->breadcrumb->add('Budget Approval Rules');
+        $this->renderBudgetPage(
+            'Budget/approval-rules',
+            'approval-rules',
+            'Budget Approval Rules',
+            'ตั้งค่าผู้อนุมัติงบประมาณสำหรับการเปิด PR ตามหมวดงบและช่วงวงเงิน (เช่น < 100,000 อนุมัติ DEM, >= 100,000 เพิ่ม DIM)',
+            'Budget_approval_rules'
+        );
+    }
+
     public function gl_mapping() {
         $this->breadcrumb->add('Budget Management', base_url('budget'));
         $this->breadcrumb->add('GL Account Mapping');

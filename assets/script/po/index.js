@@ -4,6 +4,7 @@ import { showLoader } from "@amec/webasset/preloader";
 import { showMessage } from "@amec/webasset/utils";
 import { createTable } from "@amec/webasset/dataTable";
 import { tableOpt, escapeHtml, escapeAttribute } from "../utils.js";
+import { initSelect2, syncSelect2Value } from "../select2.js";
 import {
 	getPurchaseOrders,
 	bulkAcknowledgePurchaseOrders,
@@ -78,7 +79,7 @@ function updateSummaryStats(rows) {
 	$("#tab-count-delivered").text(deliveredRows.length);
 }
 
-function populateFilterSelects(rows) {
+async function populateFilterSelects(rows) {
 	const $vendor = $("#po-vendor-filter");
 	const $plant = $("#po-plant-filter");
 	$vendor.find("option:not(:first)").remove();
@@ -107,6 +108,8 @@ function populateFilterSelects(rows) {
 			`<option value="${escapeAttribute(code)}">${escapeHtml(name)}</option>`,
 		);
 	});
+
+	await initSelect2("#po-vendor-filter, #po-plant-filter, #po-priority-filter");
 }
 
 function getSelectedPoNumbers() {
@@ -380,7 +383,7 @@ async function reloadOrders() {
 	}
 
 	updateSummaryStats(ordersData);
-	populateFilterSelects(ordersData);
+	await populateFilterSelects(ordersData);
 	await initOrdersTable(ordersData);
 }
 
@@ -410,9 +413,9 @@ $(document).on(
 
 $(document).on("click", "#po-filter-reset", function () {
 	$("#po-search").val("");
-	$("#po-vendor-filter").val("");
-	$("#po-plant-filter").val("");
-	$("#po-priority-filter").val("");
+	syncSelect2Value("#po-vendor-filter", "");
+	syncSelect2Value("#po-plant-filter", "");
+	syncSelect2Value("#po-priority-filter", "");
 	activeStatusFilter = "";
 	$('.po-status-tab[data-status=""]').trigger("click");
 });

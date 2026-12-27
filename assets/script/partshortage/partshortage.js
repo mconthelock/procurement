@@ -8,6 +8,7 @@ import { setDatePicker } from "@amec/webasset/flatpickr";
 import { currentUser } from "@amec/webasset/api/amec";
 import { fetchUtils } from "@amec/webasset/api/fetch-utils";
 import { formatDbDateForDisplay, JobItemDTO } from "./JobItemDTO.js";
+import { initSelect2, destroySelect2 } from "../select2.js";
 
 /**
  * convertScheduleCode converts a schedule code from the format YYYYMMJ to a more readable format.
@@ -424,11 +425,20 @@ $(async function () {
 				});
 
 				$(cellNode).html(input);
-				input.focus();
-
-				input.on("change blur", function () {
-					handleSave($(this).val());
+				initSelect2(input, { width: "100%" }).then(() => {
+					input.select2("open");
 				});
+
+				let saved = false;
+				const commitSelect = () => {
+					if (saved) return;
+					saved = true;
+					const val = input.val();
+					destroySelect2(input);
+					handleSave(val);
+				};
+
+				input.on("select2:select select2:close", commitSelect);
 			} else if (
 				colName === "comment" ||
 				colName === "remark" ||

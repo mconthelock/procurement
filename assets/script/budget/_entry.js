@@ -2,6 +2,7 @@ module.exports = {
 	Budget_shell: "./assets/script/budget/shell-page.js",
 	Budget_dashboard: "./assets/script/budget/index.js",
 	Budget_categories: "./assets/script/budget/categories/index.js",
+	Budget_approval_rules: "./assets/script/budget/approval-rules/index.js",
 	Budget_gl_mapping: "./assets/script/budget/gl-mapping/index.js",
 	Budget_cycles: "./assets/script/budget/cycles/index.js",
 	Budget_plans: "./assets/script/budget/plans/index.js",

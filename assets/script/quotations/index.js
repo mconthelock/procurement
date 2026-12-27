@@ -8,6 +8,7 @@ import {
 } from "@amec/webasset/utils";
 import { getQuotations, deleteQuotation } from "./data.js";
 import { extractApiError, initVendorSelect2 } from "./shared.js";
+import { initSelect2, syncSelect2Value } from "../select2.js";
 import { quotationsTable } from "./table.js";
 
 function collectFilters() {
@@ -66,8 +67,8 @@ function bindEvents() {
 		.off("click.qt-page", "#btn-qt-reset-filters")
 		.on("click.qt-page", "#btn-qt-reset-filters", () => {
 			$("#qt-filter-keyword").val("");
-			$("#qt-filter-vendor").val("").trigger("change");
-			$("#qt-filter-status").val("");
+			syncSelect2Value("#qt-filter-vendor", "");
+			syncSelect2Value("#qt-filter-status", "");
 			$("#qt-filter-valid-from").val("");
 			$("#qt-filter-valid-to").val("");
 			loadQuotations(false);
@@ -107,6 +108,7 @@ $(async () => {
 		},
 	});
 
+	await initSelect2("#qt-filter-status");
 	bindEvents();
 	await loadQuotations(true);
 });

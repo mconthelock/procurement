@@ -5,6 +5,7 @@ import "@amec/webasset/css/dataTable.min.css";
 import { createTable } from "@amec/webasset/dataTable";
 import { showErrorMessage } from "@amec/webasset/utils";
 import { tableOpt, escapeHtml } from "../../utils.js";
+import { initSelect2, syncSelect2Value } from "../../select2.js";
 import { initBudgetShell } from "../shell.js";
 import { getCategories, getTransactions } from "../services/budgetApi.js";
 import { sum, monthLabel } from "../utils/fiscalCalendar.js";
@@ -28,6 +29,7 @@ async function initLookups() {
 
 	const $cc = $("#tx-f-cc").empty().append(new Option("All Cost Centers", ""));
 	(state.org?.costCenters || []).forEach((c) => $cc.append(new Option(`${c.id} · ${c.name}`, c.id)));
+	await initSelect2("#tx-f-fy, #tx-f-month, #tx-f-category, #tx-f-cc");
 	state.initializedLookups = true;
 }
 
@@ -153,8 +155,10 @@ $(async function () {
 		loadTransactions,
 	);
 	$(document).on("click", "#tx-f-reset", () => {
-		$("#tx-f-fy").val("2026");
-		$("#tx-f-month, #tx-f-category, #tx-f-cc").val("");
+		syncSelect2Value("#tx-f-fy", "2026");
+		syncSelect2Value("#tx-f-month", "");
+		syncSelect2Value("#tx-f-category", "");
+		syncSelect2Value("#tx-f-cc", "");
 		$("#tx-f-pool-only, #tx-f-warn-only").prop("checked", false);
 		loadTransactions();
 	});

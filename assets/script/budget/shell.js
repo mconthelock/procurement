@@ -6,6 +6,7 @@
  */
 import { showMessage, showConfirm } from "@amec/webasset/utils";
 import { escapeHtml } from "../utils.js";
+import { initSelect2 } from "../select2.js";
 import { USE_MOCK, getOrg, getMe, resetMockData } from "./services/budgetApi.js";
 import {
 	PAGES,
@@ -104,11 +105,16 @@ export async function initBudgetShell({ onRoleChange } = {}) {
 			$switcher.removeClass("hidden").addClass("flex");
 			renderRoleSwitcher($switcher[0], {
 				org,
+				onScopeUpdate: ($scope) => {
+					initSelect2($scope, { width: "16rem" });
+				},
 				onChange: (nextUser) => {
 					showMessage(`Switched mock role to ${nextUser.role}`, "info");
 					refresh(nextUser);
 				},
 			});
+			await initSelect2($switcher.find("select").eq(0), { width: "11rem" });
+			await initSelect2($switcher.find("select").eq(1), { width: "16rem" });
 		}
 		const $reset = $("#budget-mock-reset");
 		if ($reset.length) {

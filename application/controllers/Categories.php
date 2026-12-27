@@ -9,7 +9,7 @@ class Categories extends MY_Controller {
     public function index() {
         $this->breadcrumb->add('Categories');
         $this->views('Categories/index', [
-            'title' => 'categories',
+            'title' => 'nav-product-category',
         ]);
     }
 
@@ -20,7 +20,7 @@ class Categories extends MY_Controller {
         $this->views('Categories/detail', [
             'id' => $decodedId,
             'mode' => $decodedId !== '' ? 'edit' : 'create',
-            'title' => 'categories',
+            'title' => 'nav-product-category',
         ]);
     }
 }

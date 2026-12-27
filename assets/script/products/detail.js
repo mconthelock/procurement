@@ -19,6 +19,7 @@ import {
 	getAppEnv,
 	initCategorySelect2,
 } from "./shared.js";
+import { initSelect2, syncSelect2Value } from "../select2.js";
 import { dynamicSpecs } from "./dynamic-specs.js";
 import { pricingTab } from "./pricing-tab.js";
 
@@ -83,8 +84,8 @@ function populateForm(product) {
 	$("#prod-sku").val(product.SKU || "");
 	$("#prod-name").val(product.NAME || "");
 	$("#prod-unit").val(product.UNIT_CODE || "Pce");
-	$("#prod-type").val(product.PRODUCT_TYPE || "GOODS");
-	$("#prod-status").val(product.STATUS || "ACTIVE");
+	syncSelect2Value("#prod-type", product.PRODUCT_TYPE || "GOODS");
+	syncSelect2Value("#prod-status", product.STATUS || "ACTIVE");
 	$("#prod-vendor").val(product.DEFAULT_VENDOR_CODE || "");
 	$("#prod-description").val(product.DESCRIPTION || "");
 }
@@ -205,20 +206,30 @@ function bindEvents() {
 	$(document)
 		.off("click.prod-detail", "#btn-save-product")
 		.on("click.prod-detail", "#btn-save-product", () => handleSaveProduct());
+
+	$(document)
+		.off("submit.prod-detail", "#form-product-detail")
+		.on("submit.prod-detail", "#form-product-detail", (e) => {
+			e.preventDefault();
+			handleSaveProduct();
+		});
 }
 
 $(async () => {
 	const rawId = ($("#product-id").val() || "").trim();
 	state.productId = rawId ? Number(rawId) : null;
 
-	pricingTab.init({
-		productId: state.productId,
-		onVendorSynced: async (vendorCode) => {
-			$("#prod-vendor").val(vendorCode || "");
-			$("#summary-default-vendor").text(vendorCode || "-");
-		},
-	});
+	if (state.productId) {
+		pricingTab.init({
+			productId: state.productId,
+			onVendorSynced: async (vendorCode) => {
+				$("#prod-vendor").val(vendorCode || "");
+				$("#summary-default-vendor").text(vendorCode || "-");
+			},
+		});
+	}
 
 	bindEvents();
+	await initSelect2("#prod-type, #prod-status");
 	await loadPageData();
 });
