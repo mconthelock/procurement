@@ -125,7 +125,7 @@ function bindEvents() {
 
 	$(document).on("click", "#cyc-rollover-btn", () => {
 		const latestObFy = Math.max(2026, ...state.cycles.filter((c) => c.cycleType === "OB").map((c) => c.fiscalYear));
-		openRolloverModal({ defaultFy: latestObFy + 1, onRolled: loadCycles });
+		openRolloverModal({ defaultFy: latestObFy, cycles: state.cycles, onRolled: loadCycles });
 	});
 }
 

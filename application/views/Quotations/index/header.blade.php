@@ -22,7 +22,7 @@
             <span class="material-symbols-outlined text-[18px]">refresh</span>
             <span>Refresh</span>
         </button>
-        <a href="{{ $_ENV['APP_ENV'] }}/Quotations/detail" class="btn btn-sm btn-primary gap-1.5">
+        <a href="{{ $_ENV['APP_ENV'] }}/Quotations/detail" class="btn btn-sm btn-primary gap-1.5 quotation-write-only">
             <span class="material-symbols-outlined text-[18px]">add</span>
             <span>New Quotation</span>
         </a>

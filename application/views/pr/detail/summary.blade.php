@@ -30,6 +30,10 @@
                 <dt class="text-xs uppercase text-mute font-semibold">Assigned Buyer</dt>
                 <dd id="info-buyer" class="font-mono text-primary mt-0.5">-</dd>
             </div>
+            <div class="col-span-2 sm:col-span-3">
+                <dt class="text-xs uppercase text-mute font-semibold">Budget Requisition Form No</dt>
+                <dd id="info-budget-req-form-no" class="font-mono font-semibold text-primary mt-0.5">-</dd>
+            </div>
             <div class="col-span-2 sm:col-span-3 pt-2 border-t border-base-200">
                 <dt class="text-xs uppercase text-mute font-semibold">Purpose / Justification</dt>
                 <dd id="info-purpose" class="text-primary mt-0.5">-</dd>

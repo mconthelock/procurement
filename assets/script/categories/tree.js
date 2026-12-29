@@ -76,7 +76,7 @@ export const categoryTreeUI = {
 					</div>
 					<div class="flex items-center gap-1 shrink-0">
 						${hasChildren ? `<span class="badge badge-sm ${isSelected ? "bg-base-100 text-primary" : "badge-outline"} font-mono">${children.length}</span>` : ""}
-						<button type="button" class="btn-tree-add-child btn btn-sm btn-ghost px-1 min-h-0 h-7 ${isSelected ? "text-white" : "text-secondary"}" data-id="${id}" title="Add Sub-Category">
+						<button type="button" class="btn-tree-add-child category-write-any btn btn-sm btn-ghost px-1 min-h-0 h-7 ${isSelected ? "text-white" : "text-secondary"}" data-id="${id}" title="Add Sub-Category">
 							<span class="material-symbols-outlined text-[16px]">add</span>
 						</button>
 					</div>

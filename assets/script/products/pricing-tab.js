@@ -8,6 +8,7 @@ import {
 	showConfirm,
 } from "@amec/webasset/utils";
 import { escapeHtml, tableOpt } from "../utils.js";
+import { can } from "../service/permission.js";
 import {
 	getProductPrices,
 	getProductPriceHistory,
@@ -136,7 +137,7 @@ export const pricingTab = {
 							   data-price-id="${row.ID}"
 							   data-vendor="${escapeHtml(row.VENDOR_CODE)}"
 							   ${val ? "checked" : ""}
-							   ${row.IS_ACTIVE ? "" : "disabled"} />
+							   ${row.IS_ACTIVE && can("product:write") ? "" : "disabled"} />
 					`,
 				},
 			],

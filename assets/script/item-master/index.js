@@ -11,6 +11,7 @@ import {
 	getOriginCountries,
 	getOriginBulkList,
 } from "../service/index.js";
+import { applyPagePolicy, can } from "../service/permission.js";
 import {
 	SAMPLE_IIM_ITEMS,
 	getItemTypeMeta,
@@ -172,7 +173,7 @@ function filterFallbackRows() {
 function getColumns() {
 	return [
 		{
-			data: "IPROD",
+			data: "ITEM",
 			name: "ITEM",
 			title: "PURCODE / ITEM",
 			width: "145px",
@@ -187,7 +188,7 @@ function getColumns() {
 			},
 		},
 		{
-			data: "IDRAW",
+			data: "DRAW_FORMULA",
 			name: "DRAW_FORMULA",
 			title: "DRAWING / FORMULA",
 			width: "145px",
@@ -202,7 +203,7 @@ function getColumns() {
 			},
 		},
 		{
-			data: "IDESC",
+			data: "PARTNAME",
 			name: "PARTNAME",
 			title: "PART DESCRIPTION",
 			render: (data, type, row) => {
@@ -216,7 +217,7 @@ function getColumns() {
 			},
 		},
 		{
-			data: "IITYP",
+			data: "TYPE",
 			name: "TYPE",
 			title: "TYPE",
 			width: "100px",
@@ -245,7 +246,7 @@ function getColumns() {
 			},
 		},
 		{
-			data: "ISCST",
+			data: "STANDARD_COST",
 			name: "STANDARD_COST",
 			title: "STD COST",
 			width: "105px",
@@ -279,7 +280,7 @@ function getColumns() {
 			},
 		},
 		{
-			data: "IBUYC",
+			data: "PLANNER_CODE",
 			name: "PLANNER_CODE",
 			title: "PLANNER",
 			width: "120px",
@@ -294,7 +295,7 @@ function getColumns() {
 			},
 		},
 		{
-			data: "IID",
+			data: "STATUS",
 			name: "STATUS",
 			title: "STATUS",
 			width: "85px",
@@ -517,6 +518,10 @@ function bindEvents() {
 	});
 
 	$(document).on("click", "#import-excel", function () {
+		if (!can("item_master:write")) {
+			showMessage("You do not have permission to import Item Master data.", "warning");
+			return;
+		}
 		modalUpload.show(true);
 	});
 
@@ -607,8 +612,13 @@ function bindEvents() {
 $(async function () {
 	try {
 		await window.appReady;
-		modalUpload.init();
+		modalUpload.init({
+			onSuccess: () => {
+				if (table) table.ajax.reload(null, false);
+			},
+		});
 		bindEvents();
+		applyPagePolicy();
 		await populateFilters();
 		await initDataTable();
 	} catch (error) {

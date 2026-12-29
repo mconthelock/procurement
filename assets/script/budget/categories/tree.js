@@ -71,7 +71,7 @@ export function filterCategoryTree(roots = [], { search = "", scope = "ALL" } = 
 }
 
 /**
- * Compute per-node action permissions matching backend rules (`budgetMockHandlers.js`).
+ * Compute per-node action permissions matching backend RBAC rules.
  */
 export function getNodePermissions(user, node) {
 	if (!user || !node) return { canAddChild: false, canEdit: false, canToggleActive: false };

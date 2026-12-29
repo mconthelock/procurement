@@ -20,13 +20,17 @@ import {
 	initCategorySelect2,
 } from "./shared.js";
 import { initSelect2, syncSelect2Value } from "../select2.js";
+import { getCurrentUserOrgCodes } from "../categories/shared.js";
+import { can, scopeOf, applyPagePolicy } from "../service/permission.js";
 import { dynamicSpecs } from "./dynamic-specs.js";
 import { pricingTab } from "./pricing-tab.js";
+import { productImages } from "./product-images.js";
 
 const state = {
 	productId: null,
 	product: null,
 	flatCategories: [],
+	ownerCodes: null,
 };
 
 function renderLegacyTracking(extraAttributes) {
@@ -90,19 +94,46 @@ function populateForm(product) {
 	$("#prod-description").val(product.DESCRIPTION || "");
 }
 
+function applyReadOnlyFormState() {
+	const canWrite = can("product:write");
+	if (canWrite) return;
+	$("#form-product-detail")
+		.find("input, select, textarea")
+		.prop("disabled", true);
+}
+
 async function loadPageData() {
 	showLoader({ show: true });
 	try {
-		const tree = await getCategoryTree().catch(() => []);
+		const canWrite = can("product:write");
+		if (!state.productId && !canWrite) {
+			showErrorMessage("เพิ่มสินค้าใหม่ได้ผ่านโมดูล Quotation เท่านั้น");
+			window.location.href = `${getAppEnv()}/Products`;
+			return;
+		}
+
+		const tree = await getCategoryTree(state.ownerCodes).catch(() => []);
 		state.flatCategories = flattenCategoryTree(Array.isArray(tree) ? tree : []);
 
 		if (state.productId) {
 			const product = await getProducts(state.productId);
+			if (scopeOf("product:read") !== "ALL") {
+				const allowedCatIds = new Set(
+					state.flatCategories.map((c) => Number(c.CATEGORY_ID)),
+				);
+				if (!product?.CATEGORY_ID || !allowedCatIds.has(Number(product.CATEGORY_ID))) {
+					showErrorMessage("คุณไม่มีสิทธิ์เข้าดูข้อมูลสินค้านี้");
+					window.location.href = `${getAppEnv()}/Products`;
+					return;
+				}
+			}
+
 			state.product = product;
 
 			renderSummaryAndHeader(product);
 			populateForm(product);
 			renderLegacyTracking(product.EXTRA_ATTRIBUTES);
+			productImages.setImages(product.EXTRA_ATTRIBUTES?.images || []);
 
 			await initCategorySelect2({
 				selector: "#prod-category",
@@ -123,6 +154,7 @@ async function loadPageData() {
 				pricingTab.loadPrices(),
 				pricingTab.loadHistory(),
 			]);
+			applyReadOnlyFormState();
 		} else {
 			await initCategorySelect2({
 				selector: "#prod-category",
@@ -132,7 +164,9 @@ async function loadPageData() {
 			});
 			await dynamicSpecs.loadForCategory(null, {});
 			renderLegacyTracking({});
+			productImages.setImages([]);
 		}
+		applyPagePolicy();
 	} catch (error) {
 		showErrorMessage(extractApiError(error, "Failed to load product detail"));
 	} finally {
@@ -141,6 +175,10 @@ async function loadPageData() {
 }
 
 async function handleSaveProduct() {
+	if (!can("product:write")) {
+		showErrorMessage("คุณไม่มีสิทธิ์แก้ไขหรือสร้างสินค้าในหน้านี้");
+		return;
+	}
 	formRemoveError("#form-product-detail");
 	if (!requiredForm($("#form-product-detail"))) return;
 
@@ -154,7 +192,10 @@ async function handleSaveProduct() {
 		STATUS: $("#prod-status").val() || "ACTIVE",
 		CATEGORY_ID: catVal ? Number(catVal) : null,
 		DEFAULT_VENDOR_CODE: ($("#prod-vendor").val() || "").trim() || null,
-		EXTRA_ATTRIBUTES: dynamicSpecs.serialize(),
+		EXTRA_ATTRIBUTES: {
+			...dynamicSpecs.serialize(),
+			images: productImages.getImages(),
+		},
 	};
 
 	showLoader({ show: true });
@@ -164,6 +205,7 @@ async function handleSaveProduct() {
 			state.product = updated;
 			renderSummaryAndHeader(updated);
 			renderLegacyTracking(updated.EXTRA_ATTRIBUTES);
+			productImages.setImages(updated.EXTRA_ATTRIBUTES?.images || []);
 			showMessage("Product updated successfully", "success");
 		} else {
 			const created = await createProduct(payload);
@@ -216,6 +258,12 @@ function bindEvents() {
 }
 
 $(async () => {
+	await window.appReady;
+	state.ownerCodes =
+		scopeOf("product:read") === "ALL"
+			? null
+			: await getCurrentUserOrgCodes();
+
 	const rawId = ($("#product-id").val() || "").trim();
 	state.productId = rawId ? Number(rawId) : null;
 
@@ -229,6 +277,7 @@ $(async () => {
 		});
 	}
 
+	productImages.init();
 	bindEvents();
 	await initSelect2("#prod-type, #prod-status");
 	await loadPageData();

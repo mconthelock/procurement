@@ -14,6 +14,92 @@ export const ORIGIN_TYPE_MAP = {
 	3: "Manufacturing",
 };
 
+/**
+ * Parse an Origin Type value from numeric code or text label
+ * ("Trading", "Process"/"Processing", "Manufacturer"/"Manufacturing").
+ * Returns 1 | 2 | 3, or null if unrecognized.
+ */
+export function parseOriginType(value) {
+	if (value === null || value === undefined) return null;
+	const raw = String(value).trim().toLowerCase();
+	if (!raw) return null;
+	if (raw === "1" || raw === "trading") return 1;
+	if (raw === "2" || raw === "process" || raw === "processing") return 2;
+	if (raw === "3" || raw === "manufacturer" || raw === "manufacturing") return 3;
+	return null;
+}
+
+/**
+ * Normalize country input into the payload format expected by
+ * POST /workload/country-origin (`string` for Single mode, `string[]` for Group mode)
+ * plus a display string joined by `/`.
+ */
+export function parseOriginCountryPayload(rawCountry, countryMode = 0) {
+	const mode = Number(countryMode) === 1 ? 1 : 0;
+	const parts = String(rawCountry ?? "")
+		.split(/[/,]/)
+		.map((s) => s.trim().toUpperCase())
+		.filter(Boolean);
+
+	if (!parts.length) {
+		return { valid: false, country: "", display: "", mode };
+	}
+
+	const unique = [...new Set(parts)];
+	if (mode === 1) {
+		return {
+			valid: true,
+			country: unique,
+			display: unique.join("/"),
+			mode: 1,
+		};
+	}
+
+	return {
+		valid: true,
+		country: unique[0],
+		display: unique[0],
+		mode: 0,
+	};
+}
+
+/**
+ * Transform raw Excel rows into CreateCountryOriginDto[] records,
+ * skipping rows missing required BULKCODE, COUNTRY, or valid ORIGIN_TYPE.
+ */
+export function mapOriginUploadRows(rows = [], empno = "") {
+	const valid = [];
+	let skipped = 0;
+
+	for (const row of rows || []) {
+		const bulkCode = String(row?.BULKCODE ?? "").trim();
+		const originType = parseOriginType(row?.ORIGIN_TYPE);
+		const rawCountry = String(row?.COUNTRY ?? "").trim();
+		const hasMultiple = /[/,]/.test(rawCountry);
+		const parsedCountry = parseOriginCountryPayload(
+			rawCountry,
+			hasMultiple ? 1 : 0,
+		);
+
+		if (!bulkCode || !parsedCountry.valid || !originType) {
+			skipped += 1;
+			continue;
+		}
+
+		valid.push({
+			BULKCODE: bulkCode,
+			ORIGIN_TYPE: originType,
+			COUNTRY_MODE: parsedCountry.mode,
+			COUNTRY: parsedCountry.country,
+			MFG_NAME: String(row?.MFG_NAME ?? "").trim(),
+			MFG_ADDRESS: String(row?.MFG_ADDRESS ?? "").trim(),
+			CREATEBY: empno,
+		});
+	}
+
+	return { valid, skipped };
+}
+
 export function getItemTypeMeta(type) {
 	const key = String(type ?? "").trim().toUpperCase();
 	return (
@@ -95,6 +181,16 @@ export function normalizeIimRecord(raw = {}) {
 
 	return {
 		...raw,
+		ITEM: item,
+		STATUS: status,
+		PARTNAME: desc,
+		EXTRADESC: extraDesc,
+		REFDESC: refDesc,
+		DRAW_FORMULA: draw,
+		CLASS: itemClass,
+		TYPE: itemType,
+		STANDARD_COST: raw.STANDARD_COST ?? raw.ISCST ?? 0,
+		PLANNER_CODE: raw.PLANNER_CODE ?? raw.IBUYC ?? raw.BUYER_CODE ?? "",
 		IID: status,
 		IPROD: item,
 		IDESC: desc,

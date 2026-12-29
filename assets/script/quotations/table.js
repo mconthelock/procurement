@@ -2,6 +2,7 @@ import $ from "jquery";
 import "@amec/webasset/css/dataTable.min.css";
 import { createTable, destroyTable } from "@amec/webasset/dataTable";
 import { escapeHtml, tableOpt } from "../utils.js";
+import { can } from "../service/permission.js";
 import {
 	getAppEnv,
 	renderQuotationStatusBadge,
@@ -19,7 +20,7 @@ export const quotationsTable = {
 		this.bindEvents();
 	},
 
-	async render(rows = []) {
+	async render(rows = [], { currentUserEmpno = "" } = {}) {
 		const list = Array.isArray(rows) ? rows : [];
 		$("#qt-total-badge").text(String(list.length));
 
@@ -51,12 +52,25 @@ export const quotationsTable = {
 				},
 				{
 					data: "VENDOR_CODE",
-					render: (val, _type, row) => `
-						<div class="flex flex-col">
-							<span class="font-mono font-semibold text-primary">${escapeHtml(val || "-")}</span>
-							${row.VENDOR_NAME ? `<span class="text-xs text-mute">${escapeHtml(row.VENDOR_NAME)}</span>` : ""}
-						</div>
-					`,
+					render: (val, _type, row) => {
+						const itemVendors = Array.from(
+							new Set(
+								(Array.isArray(row.items) ? row.items : [])
+									.map((i) => String(i.VENDOR_CODE || val || "").trim())
+									.filter(Boolean),
+							),
+						);
+						const multiBadge =
+							itemVendors.length > 1
+								? ` <span class="badge badge-sm badge-info font-mono">MULTI (${itemVendors.length})</span>`
+								: "";
+						return `
+							<div class="flex flex-col">
+								<span class="font-mono font-semibold text-primary">${escapeHtml(val || "-")}${multiBadge}</span>
+								${row.VENDOR_NAME ? `<span class="text-xs text-mute">${escapeHtml(row.VENDOR_NAME)}</span>` : ""}
+							</div>
+						`;
+					},
 				},
 				{
 					data: "QUOTATION_DATE",
@@ -95,7 +109,15 @@ export const quotationsTable = {
 					orderable: false,
 					className: "text-right",
 					render: (_val, _type, row) => {
-						const canDelete = row.STATUS === "DRAFT";
+						const isCreator =
+							Boolean(currentUserEmpno) &&
+							Boolean(row.CREATED_BY) &&
+							String(row.CREATED_BY).trim() ===
+								String(currentUserEmpno).trim();
+						const canDelete =
+							row.STATUS === "DRAFT" &&
+							can("quotation:write") &&
+							isCreator;
 						return `
 							<div class="flex items-center justify-end gap-1">
 								<a href="${escapeHtml(appEnv)}/Quotations/detail/${encodeURIComponent(row.ID)}"

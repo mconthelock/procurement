@@ -1,10 +1,12 @@
 import $ from "jquery";
 import "@amec/webasset/css/dataTable.min.css";
 import { createTable } from "@amec/webasset/dataTable";
+import { currentUser } from "@amec/webasset/api/amec";
 import { showLoader } from "@amec/webasset/preloader";
 import { showErrorMessage } from "@amec/webasset/utils";
 import { tableOpt } from "../utils.js";
 import { initSelect2, syncSelect2Value } from "../select2.js";
+import { can, scopeOf, applyPagePolicy } from "../service/permission.js";
 import { getPurchaseRequisitions } from "../service/purchase-requisitions.js";
 import {
 	escapeHtml,
@@ -15,16 +17,37 @@ import {
 } from "./shared.js";
 
 let tableInstance = null;
+const userCtx = {
+	empno: "",
+	deptCode: "",
+	divCode: "",
+};
+
+function isPrCreator(row) {
+	if (!userCtx.empno) return false;
+	const creator = String(
+		row?.INPUTER_EMPNO || row?.REQUESTER_EMPNO || "",
+	).trim();
+	return creator === userCtx.empno;
+}
 
 async function loadPrList() {
 	showLoader({ show: true });
 	try {
+		const readScope = scopeOf("pr:read");
 		const params = {
 			search: $("#filter-pr-search").val()?.trim() || "",
 			status: $("#filter-pr-status").val() || "",
 			approvalGroup: $("#filter-pr-group").val() || "",
 			costCenterId: $("#filter-pr-cc").val()?.trim() || "",
 		};
+		if (readScope !== "ALL") {
+			if (readScope === "DIV" && userCtx.divCode) {
+				params.divId = userCtx.divCode;
+			} else if (userCtx.deptCode) {
+				params.costCenterId = userCtx.deptCode;
+			}
+		}
 		const res = await getPurchaseRequisitions(params);
 		const kpi = res?.kpi || {};
 		const rows = Array.isArray(res?.items) ? res.items : [];
@@ -103,7 +126,9 @@ function renderTable(rows) {
 				className: "text-center",
 				render: (_d, _t, row) => {
 					const canEdit =
-						row.STATUS === "DRAFT" || row.STATUS === "RETURNED";
+						(row.STATUS === "DRAFT" || row.STATUS === "RETURNED") &&
+						can("pr:write") &&
+						isPrCreator(row);
 					const editBtn = canEdit
 						? `<a href="${appBase}/PurchaseReq/edit/${row.ID}" class="btn btn-sm btn-outline border-base-300" title="Edit">
 								<span class="material-symbols-outlined text-[16px]">edit</span>
@@ -125,7 +150,25 @@ function renderTable(rows) {
 }
 
 $(async function () {
+	if (window.appReady) {
+		await window.appReady;
+	}
+	try {
+		const u = await currentUser();
+		userCtx.empno = String(u?.empno || u?.info?.SEMPNO || "").trim();
+		userCtx.deptCode = String(u?.info?.SDEPCODE || "").trim();
+		userCtx.divCode = String(u?.info?.SDIVCODE || "").trim();
+	} catch {
+		// keep defaults
+	}
+
+	const readScope = scopeOf("pr:read");
+	if (readScope !== "ALL" && readScope !== "DIV" && userCtx.deptCode) {
+		$("#filter-pr-cc").val(userCtx.deptCode).prop("disabled", true);
+	}
+
 	await initSelect2("#filter-pr-status, #filter-pr-group");
+	applyPagePolicy();
 	loadPrList();
 
 	$(document).on("click", "#btn-search-pr, #btn-refresh-pr", loadPrList);
@@ -134,7 +177,9 @@ $(async function () {
 		$("#filter-pr-search").val("");
 		syncSelect2Value("#filter-pr-status", "");
 		syncSelect2Value("#filter-pr-group", "");
-		$("#filter-pr-cc").val("");
+		if (readScope === "ALL" || readScope === "DIV") {
+			$("#filter-pr-cc").val("");
+		}
 		loadPrList();
 	});
 });

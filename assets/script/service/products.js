@@ -15,9 +15,13 @@ export async function getProductsServerSide(data = {}) {
 	});
 }
 
-export async function getProductsSummary() {
+export async function getProductsSummary(ownerCodes = null) {
+	const qs =
+		Array.isArray(ownerCodes) && ownerCodes.length > 0
+			? `?ownerCodes=${encodeURIComponent(ownerCodes.join(","))}`
+			: "";
 	return fetchUtils({
-		url: `${BASE_URL}/summary`,
+		url: `${BASE_URL}/summary${qs}`,
 		method: "GET",
 	});
 }
@@ -69,5 +73,13 @@ export async function getProductPriceHistory(productId) {
 	return fetchUtils({
 		url: `${BASE_URL}/${encodeURIComponent(productId)}/price-history`,
 		method: "GET",
+	});
+}
+
+export async function uploadProductImages(formData) {
+	return fetchUtils({
+		url: `${BASE_URL}/images`,
+		method: "POST",
+		data: formData,
 	});
 }

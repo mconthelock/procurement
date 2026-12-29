@@ -50,7 +50,8 @@ async function initBulkSelect(glAccounts) {
 	await setSelect2({
 		id: "gl-bulk-select",
 		data: glAccounts.map((g) => ({ id: g.code, text: `${g.code} — ${g.name}` })),
-		placeholder: "Select GL Account for Bulk Assign...",
+		placeholder: "Select or enter GL Account for Bulk Assign...",
+		tags: true,
 	});
 }
 

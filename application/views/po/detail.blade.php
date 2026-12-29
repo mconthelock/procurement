@@ -52,7 +52,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-space-sm">
                     <button type="button" id="footer-btn-pdf"
-                        class="btn btn-sm btn-outline border-primary bg-white text-primary gap-1.5">
+                        class="po-price-only btn btn-sm btn-outline border-primary bg-white text-primary gap-1.5">
                         <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
                         <span>Download PO PDF</span>
                     </button>

@@ -1,5 +1,6 @@
 import $ from "jquery";
 import { setDatePicker } from "@amec/webasset/flatpickr";
+import { currentUser } from "@amec/webasset/api/amec";
 import { showLoader } from "@amec/webasset/preloader";
 import {
 	showMessage,
@@ -9,16 +10,26 @@ import {
 import { getQuotations, deleteQuotation } from "./data.js";
 import { extractApiError, initVendorSelect2 } from "./shared.js";
 import { initSelect2, syncSelect2Value } from "../select2.js";
+import { scopeOf, applyPagePolicy } from "../service/permission.js";
 import { quotationsTable } from "./table.js";
 
+const state = {
+	currentUserEmpno: "",
+	currentUserDept: "",
+};
+
 function collectFilters() {
-	return {
+	const filters = {
 		keyword: ($("#qt-filter-keyword").val() || "").trim(),
 		VENDOR_CODE: $("#qt-filter-vendor").val() || "",
 		STATUS: $("#qt-filter-status").val() || "",
 		VALID_FROM: ($("#qt-filter-valid-from").val() || "").trim(),
 		VALID_TO: ($("#qt-filter-valid-to").val() || "").trim(),
 	};
+	if (scopeOf("quotation:read") !== "ALL" && state.currentUserDept) {
+		filters.DEPT_CODE = state.currentUserDept;
+	}
+	return filters;
 }
 
 async function loadQuotations(populateVendors = false) {
@@ -39,7 +50,10 @@ async function loadQuotations(populateVendors = false) {
 			});
 		}
 
-		await quotationsTable.render(list);
+		await quotationsTable.render(list, {
+			currentUserEmpno: state.currentUserEmpno,
+		});
+		applyPagePolicy();
 	} catch (error) {
 		showErrorMessage(extractApiError(error, "Failed to load quotations"));
 	} finally {
@@ -76,6 +90,18 @@ function bindEvents() {
 }
 
 $(async () => {
+	await window.appReady;
+	try {
+		const user = await currentUser();
+		state.currentUserEmpno = String(
+			user?.empno || user?.info?.SEMPNO || "",
+		).trim();
+		state.currentUserDept = String(user?.info?.SDEPCODE || "").trim();
+	} catch {
+		state.currentUserEmpno = "";
+		state.currentUserDept = "";
+	}
+
 	setDatePicker({
 		element: "#qt-filter-valid-from",
 		dateFormat: "Y-m-d",
@@ -95,7 +121,7 @@ $(async () => {
 
 			showLoader({ show: true });
 			try {
-				await deleteQuotation(id);
+				await deleteQuotation(id, state.currentUserEmpno);
 				showMessage("Quotation deleted", "success");
 				await loadQuotations(false);
 			} catch (error) {

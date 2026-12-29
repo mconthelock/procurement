@@ -20,9 +20,6 @@
         {{-- Section 5: Corporate Operational Directives Banner --}}
         @include('po/index/directives')
     </main>
-
-    {{-- Overlay: Bulk Acknowledge Modal --}}
-    @include('po/index/modal')
 @endsection
 
 @section('scripts')

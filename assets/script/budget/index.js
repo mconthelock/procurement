@@ -4,7 +4,7 @@
  * - Monthly Budget vs. Commitment vs. Actual Chart (ApexCharts, Apr–Mar, Monthly & Cumulative YTD)
  * - YTD Over-Budget Warning Card (Soft Control)
  * - Active Open Cycle Banner
- * - Role-based scoping via Mock Role Switcher
+ * - Permission-scoped visibility
  */
 import { ChartManager } from "@amec/webasset/apexCharts";
 import { showErrorMessage } from "@amec/webasset/utils";

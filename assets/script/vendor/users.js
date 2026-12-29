@@ -1,6 +1,7 @@
 import "@amec/webasset/css/dataTable.min.css";
 import { showLoader } from "@amec/webasset/preloader";
 import { showMessage } from "@amec/webasset/utils";
+import { applyPagePolicy } from "../service/index.js";
 import {
 	reloadUsers,
 	findUserById,
@@ -17,6 +18,8 @@ import {
 	openUserModal,
 	closeUserModal,
 	handleResetUserPassword,
+	handleDeleteUser,
+	handleRetrySync,
 	handleSubmitUserForm,
 } from "./users-modal.js";
 
@@ -60,11 +63,27 @@ $(document).on("click", ".js-edit-user", function () {
 	if (user) openUserModal(user);
 });
 
+$(document).on("click", ".js-delete-user", function () {
+	const user = findUserById($(this).data("id"));
+	if (user) handleDeleteUser(user, reloadUsers);
+});
+
 $(document).on("click", "#drawer-btn-edit", () => {
 	const user = getSelectedUser();
 	if (!user) return;
 	closeUserDrawer();
 	openUserModal(user);
+});
+
+$(document).on("click", "#drawer-btn-delete", () => {
+	const user = getSelectedUser();
+	if (!user) return;
+	handleDeleteUser(user, reloadUsers);
+});
+
+$(document).on("click", ".js-retry-vusr-sync", function () {
+	const reqId = $(this).data("id");
+	if (reqId) handleRetrySync(reqId, reloadUsers);
 });
 
 $(document).on("click", ".js-close-user-modal", closeUserModal);
@@ -81,6 +100,7 @@ $(document).ready(async () => {
 	try {
 		await showLoader();
 		await window.appReady;
+		applyPagePolicy("nav-vendors-users");
 		await reloadUsers();
 	} catch (error) {
 		console.error(error);

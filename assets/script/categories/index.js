@@ -14,7 +14,13 @@ import {
 	flattenCategoryTree,
 	collectSubtreeIds,
 } from "./data.js";
-import { extractApiError, getAppEnv } from "./shared.js";
+import {
+	extractApiError,
+	getAppEnv,
+	getCurrentUserOrgCodes,
+	renderOwnersBadges,
+} from "./shared.js";
+import { can, scopeOf, applyPagePolicy } from "../service/permission.js";
 import { categoryTreeUI } from "./tree.js";
 import { modalCategory } from "./modal-category.js";
 
@@ -25,6 +31,7 @@ const state = {
 	flatCategories: [],
 	filterCategoryId: null,
 	tableInstance: null,
+	ownerCodes: null,
 };
 
 async function renderDirectoryTable(rows) {
@@ -69,6 +76,12 @@ async function renderDirectoryTable(rows) {
 						: `<span class="badge badge-sm badge-outline font-mono">ROOT</span>`,
 			},
 			{
+				data: "EFFECTIVE_OWNERS",
+				orderable: false,
+				render: (_val, _type, row) =>
+					`<div class="flex flex-wrap gap-1">${renderOwnersBadges(row.OWNERS, row.EFFECTIVE_OWNERS)}</div>`,
+			},
+			{
 				data: "CHILDREN_COUNT",
 				className: "text-right font-mono",
 				render: (val) => `<span class="font-mono font-semibold">${Number(val || 0)}</span>`,
@@ -77,22 +90,33 @@ async function renderDirectoryTable(rows) {
 				data: null,
 				orderable: false,
 				className: "text-right",
-				render: (_val, _type, row) => `
-					<div class="flex items-center justify-end gap-1">
-						<a href="${escapeHtml(appEnv)}/Categories/detail/${encodeURIComponent(row.CATEGORY_ID)}"
-						   class="btn btn-sm btn-outline border-primary" title="Attributes & Detail">
-							<span class="material-symbols-outlined text-[16px]">tune</span>
-						</a>
-						<button type="button" class="btn-cat-edit btn btn-sm btn-outline border-base-300"
-								data-id="${row.CATEGORY_ID}" title="Edit Category">
-							<span class="material-symbols-outlined text-[16px]">edit</span>
-						</button>
-						<button type="button" class="btn-cat-delete btn btn-sm btn-outline btn-error"
-								data-id="${row.CATEGORY_ID}" data-name="${escapeHtml(row.CATEGORY_NAME)}" title="Delete Category">
-							<span class="material-symbols-outlined text-[16px]">delete</span>
-						</button>
-					</div>
-				`,
+				render: (_val, _type, row) => {
+					const canWriteRoot = can("category:write_root");
+					const canWriteRow =
+						canWriteRoot ||
+						(can("category:write_sub") && row.PARENT_ID != null);
+					const editBtns = canWriteRow
+						? `
+							<button type="button" class="btn-cat-edit btn btn-sm btn-outline border-base-300"
+									data-id="${row.CATEGORY_ID}" title="Edit Category">
+								<span class="material-symbols-outlined text-[16px]">edit</span>
+							</button>
+							<button type="button" class="btn-cat-delete btn btn-sm btn-outline btn-error"
+									data-id="${row.CATEGORY_ID}" data-name="${escapeHtml(row.CATEGORY_NAME)}" title="Delete Category">
+								<span class="material-symbols-outlined text-[16px]">delete</span>
+							</button>
+						`
+						: "";
+					return `
+						<div class="flex items-center justify-end gap-1">
+							<a href="${escapeHtml(appEnv)}/Categories/detail/${encodeURIComponent(row.CATEGORY_ID)}"
+							   class="btn btn-sm btn-outline border-primary" title="Attributes & Detail">
+								<span class="material-symbols-outlined text-[16px]">tune</span>
+							</a>
+							${editBtns}
+						</div>
+					`;
+				},
 			},
 		],
 	};
@@ -115,13 +139,14 @@ function getFilteredRows() {
 async function loadCategories() {
 	showLoader({ show: true });
 	try {
-		const tree = await getCategoryTree();
+		const tree = await getCategoryTree(state.ownerCodes);
 		state.treeNodes = Array.isArray(tree) ? tree : [];
 		state.flatCategories = flattenCategoryTree(state.treeNodes);
 
 		categoryTreeUI.setData(state.treeNodes, state.flatCategories.length);
 		modalCategory.setCategories(state.treeNodes, state.flatCategories);
 		await renderDirectoryTable(getFilteredRows());
+		applyPagePolicy();
 	} catch (error) {
 		showErrorMessage(extractApiError(error, "Failed to load categories"));
 	} finally {
@@ -213,6 +238,12 @@ function bindPageEvents() {
 }
 
 $(async () => {
+	await window.appReady;
+	state.ownerCodes =
+		scopeOf("category:read") === "ALL"
+			? null
+			: await getCurrentUserOrgCodes();
+
 	categoryTreeUI.init({
 		onSelect: async (selectedId, selectedName) => {
 			state.filterCategoryId = selectedId;
@@ -223,6 +254,7 @@ $(async () => {
 				$badge.addClass("hidden").text("");
 			}
 			await renderDirectoryTable(getFilteredRows());
+			applyPagePolicy();
 		},
 		onAddChild: (parentId) => {
 			modalCategory.openCreate(parentId);

@@ -14,6 +14,7 @@ import {
 	deleteQuotation,
 } from "./data.js";
 import { extractApiError, getAppEnv } from "./shared.js";
+import { can } from "../service/permission.js";
 
 async function resolveCurrentUserCode() {
 	try {
@@ -32,6 +33,8 @@ async function resolveCurrentUserCode() {
 
 export const approvalController = {
 	quotationId: null,
+	createdBy: "",
+	currentUserEmpno: "",
 	onStatusChanged: null,
 
 	init({ quotationId, onStatusChanged }) {
@@ -44,16 +47,28 @@ export const approvalController = {
 		this.quotationId = id;
 	},
 
-	updateActionBar(status, quotationId) {
+	updateActionBar(status, quotationId, { createdBy = "", currentUserEmpno = "" } = {}) {
+		this.createdBy = String(createdBy || "").trim();
+		this.currentUserEmpno = String(currentUserEmpno || "").trim();
+
 		const isNew = !quotationId;
 		const isDraft = status === "DRAFT" || isNew;
 		const isPending = status === "PENDING";
+		const canWrite = can("quotation:write");
+		const canApprove = can("quotation:approve");
+		const isCreator =
+			Boolean(this.currentUserEmpno) &&
+			Boolean(this.createdBy) &&
+			this.createdBy === this.currentUserEmpno;
 
-		$("#btn-qt-save").toggleClass("hidden", !isDraft);
-		$("#btn-qt-delete").toggleClass("hidden", isNew || !isDraft);
-		$("#btn-qt-submit").toggleClass("hidden", isNew || !isDraft);
-		$("#btn-qt-approve").toggleClass("hidden", !isPending);
-		$("#btn-qt-reject").toggleClass("hidden", !isPending);
+		$("#btn-qt-save").toggleClass("hidden", !isDraft || !canWrite);
+		$("#btn-qt-delete").toggleClass(
+			"hidden",
+			isNew || !isDraft || !canWrite || !isCreator,
+		);
+		$("#btn-qt-submit").toggleClass("hidden", isNew || !isDraft || !canWrite);
+		$("#btn-qt-approve").toggleClass("hidden", !isPending || !canApprove);
+		$("#btn-qt-reject").toggleClass("hidden", !isPending || !canApprove);
 	},
 
 	bindEvents() {
@@ -62,7 +77,7 @@ export const approvalController = {
 		$(document)
 			.off("click.qt-approval", "#btn-qt-submit")
 			.on("click.qt-approval", "#btn-qt-submit", async () => {
-				if (!self.quotationId) return;
+				if (!self.quotationId || !can("quotation:write")) return;
 				const confirmed = await showConfirm({
 					title: "Submit for Approval?",
 					text: "Once submitted (PENDING), this quotation will be locked for editing until approved or rejected.",
@@ -88,7 +103,7 @@ export const approvalController = {
 		$(document)
 			.off("click.qt-approval", "#btn-qt-approve")
 			.on("click.qt-approval", "#btn-qt-approve", async () => {
-				if (!self.quotationId) return;
+				if (!self.quotationId || !can("quotation:approve")) return;
 				const confirmed = await showConfirm({
 					title: "Approve Quotation & Sync Prices?",
 					text: "Approving will activate all line item prices in PRODUCT_PRICES and record immutable snapshots in PRODUCT_PRICE_HISTORY.",
@@ -121,7 +136,7 @@ export const approvalController = {
 		$(document)
 			.off("click.qt-approval", "#btn-qt-reject")
 			.on("click.qt-approval", "#btn-qt-reject", async () => {
-				if (!self.quotationId) return;
+				if (!self.quotationId || !can("quotation:approve")) return;
 				const prompt = await Swal.fire({
 					title: "Reject Quotation",
 					input: "textarea",
@@ -162,7 +177,13 @@ export const approvalController = {
 		$(document)
 			.off("click.qt-approval", "#btn-qt-delete")
 			.on("click.qt-approval", "#btn-qt-delete", async () => {
-				if (!self.quotationId) return;
+				if (!self.quotationId || !can("quotation:write")) return;
+				const requester =
+					self.currentUserEmpno || (await resolveCurrentUserCode());
+				if (self.createdBy && self.createdBy !== String(requester).trim()) {
+					showErrorMessage("เฉพาะผู้สร้าง Draft เท่านั้นที่สามารถลบได้");
+					return;
+				}
 				const confirmed = await showConfirm({
 					title: "Delete Draft Quotation?",
 					text: "Are you sure you want to permanently delete this DRAFT quotation?",
@@ -171,7 +192,7 @@ export const approvalController = {
 
 				showLoader({ show: true });
 				try {
-					await deleteQuotation(self.quotationId);
+					await deleteQuotation(self.quotationId, requester);
 					showMessage("Draft quotation deleted", "success");
 					window.location.href = `${getAppEnv()}/Quotations`;
 				} catch (error) {

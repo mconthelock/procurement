@@ -12,7 +12,7 @@
                 <div id="view-VND_CODE" class="text-2xl font-bold font-mono text-primary">
                     {{ $id ?: '-' }}
                 </div>
-                <span id="kpi-vendor-currency" class="badge badge-sm badge-outline font-mono font-bold">-</span>
+                <span id="kpi-vendor-currency" class="vendor-accounting-only badge badge-sm badge-outline font-mono font-bold">-</span>
             </div>
             <p id="kpi-code-decode" class="mt-1 text-xs text-secondary truncate">
                 PRO-QP-A-020 Classification

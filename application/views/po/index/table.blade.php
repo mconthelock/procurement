@@ -8,17 +8,9 @@
                     records</strong></span>
             <span class="w-px h-3 bg-base-300 hidden sm:inline-block"></span>
             <span class="flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px] text-secondary">verified_user</span>
-                EDI Encrypted Protocol v4.2 Active
+                <span class="material-symbols-outlined text-[14px] text-secondary">sync</span>
+                Synchronized with SCM Orders Master
             </span>
-        </div>
-        <div class="flex items-center gap-space-sm">
-            <span class="text-mute">Selected: <strong class="text-primary" id="selected-counter">0
-                    items</strong></span>
-            <button class="link link-hover text-info font-semibold cursor-pointer" id="select-all-po-btn"
-                type="button">
-                Select All On Page
-            </button>
         </div>
     </div>
 

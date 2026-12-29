@@ -9,6 +9,8 @@ import {
 	getTemplate,
 	exportExcel,
 	exportApprovedVendorList,
+	can,
+	applyPagePolicy,
 } from "../service/index.js";
 import { extractDataForExport } from "./excel-data.js";
 import {
@@ -28,6 +30,10 @@ import {
 let table = null;
 let allVendorsData = [];
 let activeTab = "ALL";
+
+const canViewFull = () => can("vendor:read_full");
+const canViewAllTypes = canViewFull;
+const canViewAccounting = canViewFull;
 
 const DIGIT_META = {
 	1: { short: "MELCO Oversea", badge: "badge-info" },
@@ -142,11 +148,21 @@ async function populateFilterDropdowns(data) {
 	await destroySelect2("#vendorCountryFilter");
 	await destroySelect2("#vendorCurrencyFilter");
 
+	if (!canViewAllTypes()) {
+		$("#vendorGroupFilter option").each(function () {
+			const v = $(this).val();
+			if (v && v !== "6") $(this).remove();
+		});
+		$('#vendorGroupFilter option[value=""]').text("Indirect Only (6)");
+	}
+
 	populateSelectOptions($("#vendorCountryFilter"), countries);
 	populateSelectOptions($("#vendorCurrencyFilter"), currencies);
 
 	await initVendorSelect2("#vendorGroupFilter", {
-		placeholder: "All Vendor Groups (1–8)",
+		placeholder: canViewAllTypes()
+			? "All Vendor Groups (1–8)"
+			: "Indirect Only (6)",
 	});
 	await initVendorSelect2("#vendorCountryFilter", {
 		placeholder: "All Countries",
@@ -160,14 +176,6 @@ async function createVendorsTable(data) {
 	const opt = { ...tableOpt };
 	opt.data = data;
 	opt.order = [[0, "asc"]];
-	opt.dom = `<"overflow-x-auto"t><"dt-footer-bar px-space-md py-3 bg-base-100 border-t border-base-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-mute"<"table-info"i><"table-page"p>>`;
-	opt.language = {
-		...tableOpt.language,
-		info: 'Showing <strong class="text-primary">_START_ - _END_</strong> of <strong class="text-primary">_TOTAL_</strong> Registered Vendors',
-		infoEmpty:
-			'Showing <strong class="text-primary">0 - 0</strong> of <strong class="text-primary">0</strong> Registered Vendors',
-	};
-
 	opt.columns = [
 		{
 			data: "VND_CODE",
@@ -191,8 +199,9 @@ async function createVendorsTable(data) {
 			title: "Corporate Entity, Class &amp; Category",
 			className: "align-top py-3 min-w-[260px] sticky-column",
 			render: (data, type, row) => {
+				const showAcc = canViewAccounting();
 				if (type !== "display")
-					return `${data || ""} ${row.VND_CLASS || ""} ${row.VND_CATEGORY || ""} ${row.VND_TAXNO || ""}`;
+					return `${data || ""} ${row.VND_CLASS || ""} ${row.VND_CATEGORY || ""} ${showAcc ? row.VND_TAXNO || "" : ""}`;
 
 				const typeTag = row.VND_TYPE1
 					? `<span class="badge badge-sm badge-outline border-base-300 text-secondary font-mono">${escapeHtml(row.VND_TYPE1)}</span>`
@@ -208,15 +217,15 @@ async function createVendorsTable(data) {
 						</span>`
 					: "";
 				const metaParts = [];
-				if (row.VND_TAXNO)
+				if (showAcc && row.VND_TAXNO)
 					metaParts.push(
 						`Tax: <strong class="text-primary">${escapeHtml(row.VND_TAXNO)}</strong>`,
 					);
-				if (row.VND_CANO)
+				if (showAcc && row.VND_CANO)
 					metaParts.push(
 						`CA: <strong class="text-primary">${escapeHtml(row.VND_CANO)}</strong>`,
 					);
-				if (row.VND_BANO)
+				if (showAcc && row.VND_BANO)
 					metaParts.push(
 						`BA: <strong class="text-primary">${escapeHtml(row.VND_BANO)}</strong>`,
 					);
@@ -235,7 +244,8 @@ async function createVendorsTable(data) {
 		{
 			data: "VND_CURRENCY",
 			title: "Settlement &amp; Currency",
-			className: "align-top py-3 text-nowrap",
+			visible: canViewAccounting(),
+			className: "align-top py-3 text-nowrap vendor-accounting-only",
 			render: (data, type, row) => {
 				if (type !== "display")
 					return `${data || ""} ${row.VND_TERM || ""}`;
@@ -400,22 +410,23 @@ export function applyAllFilters() {
 			return false;
 
 		if (query) {
+			const showAcc = canViewAccounting();
 			const hay = [
 				row.VND_CODE,
 				row.VND_NAME,
 				row.VND_CATEGORY,
 				row.VND_CLASS,
 				row.VND_ORIGIN,
-				row.VND_TAXNO,
-				row.VND_CANO,
-				row.VND_BANO,
+				showAcc ? row.VND_TAXNO : "",
+				showAcc ? row.VND_CANO : "",
+				showAcc ? row.VND_BANO : "",
 				row.VND_CONTACTNAME,
 				row.VND_PHONE,
 				row.VND_CITY,
 				row.VND_STATE,
 				row.VND_COUNTRY,
-				row.VND_CURRENCY,
-				row.VND_TERM,
+				showAcc ? row.VND_CURRENCY : "",
+				showAcc ? row.VND_TERM : "",
 			]
 				.filter(Boolean)
 				.join(" ")
@@ -456,14 +467,17 @@ export function setActiveTab($tab) {
 export function resetAllFilters() {
 	$("#vendorSearchInput").val("");
 	clearSelect2("#vendorGroupFilter");
-	clearSelect2("#vendorCountryFilctter");
+	clearSelect2("#vendorCountryFilter");
 	clearSelect2("#vendorCurrencyFilter");
 	setActiveTab($('.vendor-status-tab[data-filter-tab="ALL"]'));
 }
 
 export async function reloadTable() {
 	const res = await getVendors();
-	allVendorsData = normalizeArray(res);
+	const raw = normalizeArray(res);
+	allVendorsData = canViewAllTypes()
+		? raw
+		: raw.filter((r) => isIndirectVendor(r));
 
 	updateKpiAndTabs(allVendorsData);
 	await populateFilterDropdowns(allVendorsData);
@@ -472,6 +486,7 @@ export async function reloadTable() {
 		await createVendorsTable(allVendorsData);
 	}
 	applyAllFilters();
+	applyPagePolicy();
 }
 
 export async function exportApprovedList() {

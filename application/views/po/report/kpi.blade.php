@@ -1,5 +1,5 @@
-<!-- Section 3: Filtered Query Summary KPI Ribbon -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Section 3: Filtered Query Summary KPI Ribbon (Auto-fit Grid when price tile is hidden) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr gap-space-md">
     <!-- KPI 1: Matched POs -->
     <div
         class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-primary">
@@ -24,7 +24,7 @@
 
     <!-- KPI 2: Matched Order Value -->
     <div
-        class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-info">
+        class="po-price-only card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-info">
         <div>
             <div class="flex items-center justify-between text-mute text-xs">
                 <span class="uppercase tracking-wider font-bold">Matched Value (Excl. VAT)</span>
@@ -45,8 +45,8 @@
         class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-error">
         <div>
             <div class="flex items-center justify-between text-mute text-xs">
-                <span class="uppercase tracking-wider font-bold">Pending Confirmation</span>
-                <span id="rpt-kpi-urgent" class="badge badge-xs badge-error font-mono font-bold">0 URGENT</span>
+                <span class="uppercase tracking-wider font-bold">Awaiting Supplier</span>
+                <span id="rpt-kpi-unread" class="badge badge-sm badge-error font-mono font-bold">0 UNREAD</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
                 <div class="text-2xl font-bold text-error">
@@ -57,7 +57,7 @@
         </div>
         <div class="mt-3 pt-2 border-t border-base-200 flex items-center justify-between text-xs text-mute">
             <span>72h SLA Watchlist</span>
-            <span id="rpt-kpi-awaiting-amount" class="font-mono text-primary font-semibold">฿0 THB</span>
+            <span id="rpt-kpi-awaiting-amount" class="po-price-only font-mono text-primary font-semibold">฿0 THB</span>
         </div>
     </div>
 
@@ -66,8 +66,8 @@
         class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-success">
         <div>
             <div class="flex items-center justify-between text-mute text-xs">
-                <span class="uppercase tracking-wider font-bold">Ready / Transit / Done</span>
-                <span class="badge badge-xs badge-success font-mono font-bold">FULFILLMENT</span>
+                <span class="uppercase tracking-wider font-bold">Shipped / Closed</span>
+                <span class="badge badge-sm badge-success font-mono font-bold">FULFILLMENT</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
                 <div class="text-2xl font-bold text-success">

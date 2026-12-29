@@ -23,7 +23,7 @@
             <span class="material-symbols-outlined text-[18px]">download</span>
             <span>Export Excel</span>
         </button>
-        <a href="{{ $_ENV['APP_ENV'] }}/products/detail" class="btn btn-sm btn-primary gap-1.5">
+        <a href="{{ $_ENV['APP_ENV'] }}/products/detail" class="btn btn-sm btn-primary gap-1.5 product-write-only">
             <span class="material-symbols-outlined text-[18px]">add</span>
             <span>New Product</span>
         </a>

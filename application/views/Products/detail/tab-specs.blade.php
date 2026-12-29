@@ -86,6 +86,25 @@
             </div>
         </div>
 
+        {{-- Product Images Section --}}
+        <div class="border border-base-300 bg-base-200/40 p-space-md space-y-space-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[20px] text-primary">photo_library</span>
+                    <h3 class="text-base font-bold text-primary uppercase">Product Images</h3>
+                </div>
+                <span id="product-images-count" class="badge badge-sm badge-outline font-mono">0 images</span>
+            </div>
+
+            <div id="product-images-dropzone" class="product-write-only"></div>
+
+            <div id="product-images-gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-space-md">
+                <div class="col-span-full text-sm text-mute py-4 text-center">
+                    No product images uploaded yet.
+                </div>
+            </div>
+        </div>
+
         {{-- Dynamic Technical Specs Section --}}
         <div class="border border-base-300 bg-base-200/40 p-space-md">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-2 mb-space-md">

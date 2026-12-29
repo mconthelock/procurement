@@ -7,3 +7,4 @@ export * from "./quotations";
 export * from "./product-prices";
 export * from "./orders";
 export * from "./item-master";
+export * from "./permission";

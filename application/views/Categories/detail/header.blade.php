@@ -22,7 +22,7 @@
             <span class="material-symbols-outlined text-[18px]">arrow_back</span>
             <span>Back to Categories</span>
         </a>
-        <button type="button" id="btn-save-category-info" class="btn btn-sm btn-primary gap-1.5">
+        <button type="button" id="btn-save-category-info" class="btn btn-sm btn-primary gap-1.5 category-write-any">
             <span class="material-symbols-outlined text-[18px]">save</span>
             <span>Save Category</span>
         </button>

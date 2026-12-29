@@ -5,8 +5,14 @@ import {
 	getVendorDetail,
 	getVendorHistory,
 	getVendorEvaluation,
+	can,
+	applyPagePolicy,
 } from "../service/index.js";
-import { normalizeArray, toggleTabButtons } from "./shared.js";
+import {
+	normalizeArray,
+	toggleTabButtons,
+	isIndirectVendor,
+} from "./shared.js";
 import {
 	getCurrentVendor,
 	renderVendorDetail,
@@ -36,6 +42,9 @@ import {
 $(document).on("click", ".vendor-detail-tab", function () {
 	const $tab = $(this);
 	const targetId = $tab.data("tab");
+	if (targetId === "tab-financial" && !can("vendor:read_full")) {
+		return;
+	}
 	toggleTabButtons(".vendor-detail-tab", $tab);
 
 	$(".vendor-detail-panel").each(function () {
@@ -156,7 +165,18 @@ $(document).ready(async () => {
 			return;
 		}
 
+		// Guard direct URL access: users without vendor:read_full can only inspect Indirect
+		if (!can("vendor:read_full") && !isIndirectVendor(vendorData)) {
+			await showMessage(
+				"You do not have permission to view this vendor type.",
+				"warning",
+			);
+			window.location.href = `${$("#app-env").val() || process.env.APP_ENV || ""}/vendors`;
+			return;
+		}
+
 		renderVendorDetail(vendorData);
+		applyPagePolicy();
 
 		const resolvedCode = vendorData.VND_CODE || vendorData.VND_ID;
 		const [historyRes, evaRes] = await Promise.allSettled([

@@ -10,6 +10,7 @@
                 <tr class="bg-primary text-white text-xs uppercase tracking-wider">
                     <th class="w-12 text-center">#</th>
                     <th>Product</th>
+                    <th class="font-mono">Vendor</th>
                     <th class="text-right">Qty</th>
                     <th>Unit</th>
                     <th class="text-right">Unit Price</th>

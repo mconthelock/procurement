@@ -15,6 +15,7 @@
                 <tr class="bg-primary text-white text-xs uppercase tracking-wider">
                     <th class="w-10 text-center">Use</th>
                     <th>Product (SKU / Name)</th>
+                    <th class="w-32 font-mono">Vendor</th>
                     <th class="text-right">Unit Price</th>
                     <th class="text-right">MOQ</th>
                     <th class="w-28 text-right">Quantity</th>
@@ -25,7 +26,7 @@
             </thead>
             <tbody id="pr-items-tbody" class="divide-y divide-base-200 text-sm">
                 <tr>
-                    <td colspan="8" class="text-center py-8 text-mute">
+                    <td colspan="9" class="text-center py-8 text-mute">
                         Select an Approved Quotation above to load available items.
                     </td>
                 </tr>

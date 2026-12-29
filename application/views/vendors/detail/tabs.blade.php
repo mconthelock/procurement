@@ -9,7 +9,7 @@
             <span>Overview, Address &amp; Documents</span>
         </button>
         <button type="button" role="tab" aria-selected="false" data-tab="tab-financial"
-            class="vendor-detail-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors">
+            class="vendor-accounting-only vendor-detail-tab flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors">
             <span class="material-symbols-outlined text-[18px]">account_balance</span>
             <span>Financial &amp; AS400</span>
             <span id="badge-count-codes" class="badge badge-sm font-mono">0</span>

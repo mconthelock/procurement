@@ -24,7 +24,7 @@
             <span class="material-symbols-outlined text-[18px]">download</span>
             <span>Export User List</span>
         </button>
-        <button type="button" id="open-create-user-modal" class="btn btn-sm btn-primary gap-1.5">
+        <button type="button" id="open-create-user-modal" class="vendor-user-write-only btn btn-sm btn-primary gap-1.5">
             <span class="material-symbols-outlined text-[18px]">person_add</span>
             <span>+ Add Vendor User</span>
         </button>

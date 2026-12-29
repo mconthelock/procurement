@@ -21,7 +21,7 @@
                     class="badge badge-sm badge-outline border-info text-info font-mono font-bold uppercase">
                     ORIGIN: -
                 </span>
-                <span id="view-V1099_BADGE" class="badge badge-sm badge-ghost font-mono uppercase text-secondary">
+                <span id="view-V1099_BADGE" class="vendor-accounting-only badge badge-sm badge-ghost font-mono uppercase text-secondary">
                     1099: -
                 </span>
                 <a id="link-ref-eva" href="#"
@@ -43,8 +43,8 @@
 
             <p class="text-sm text-mute leading-relaxed flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span id="header-VND_TNAME" class="text-secondary font-medium">-</span>
-                <span class="text-base-300">•</span>
-                <span>Tax ID / Swift: <strong id="header-TAXID" class="font-mono text-primary">-</strong></span>
+                <span class="vendor-accounting-only text-base-300">•</span>
+                <span class="vendor-accounting-only">Tax ID / Swift: <strong id="header-TAXID" class="font-mono text-primary">-</strong></span>
                 <span class="text-base-300">•</span>
                 <span>Category: <strong id="header-CATEGORY" class="text-primary">-</strong></span>
             </p>
@@ -75,7 +75,7 @@
             </div>
         </div>
         <button type="button" id="btn-open-group-manager"
-            class="btn btn-sm btn-outline border-primary bg-white text-primary shrink-0 gap-1">
+            class="vendor-write-only btn btn-sm btn-outline border-primary bg-white text-primary shrink-0 gap-1">
             <span class="material-symbols-outlined text-[16px]">link</span>
             <span>Manage Group / Link Codes</span>
         </button>

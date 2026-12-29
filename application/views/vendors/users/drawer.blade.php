@@ -101,15 +101,19 @@
         <div
             class="px-space-lg py-space-md bg-base-200 border-t border-base-300 flex flex-wrap items-center justify-between gap-space-sm">
             <button id="drawer-btn-reset-pw"
-                class="btn btn-sm btn-outline border-primary bg-white text-primary gap-1.5" type="button">
+                class="vendor-user-write-only btn btn-sm btn-outline border-primary bg-white text-primary gap-1.5" type="button">
                 <span class="material-symbols-outlined text-[18px]">lock_reset</span>
                 <span>Send Password Reset</span>
             </button>
             <div class="flex items-center gap-2">
                 <button class="btn btn-sm btn-ghost js-close-user-drawer" type="button">Close</button>
-                <button id="drawer-btn-edit" class="btn btn-sm btn-primary gap-1.5 font-bold" type="button">
+                <button id="drawer-btn-delete" class="vendor-user-write-only btn btn-sm btn-error btn-outline gap-1.5 font-bold" type="button">
+                    <span class="material-symbols-outlined text-[18px]">person_off</span>
+                    <span>Request Deactivate</span>
+                </button>
+                <button id="drawer-btn-edit" class="vendor-user-write-only btn btn-sm btn-primary gap-1.5 font-bold" type="button">
                     <span class="material-symbols-outlined text-[18px]">edit</span>
-                    <span>Edit Account</span>
+                    <span>Request Edit</span>
                 </button>
             </div>
         </div>

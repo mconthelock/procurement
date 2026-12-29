@@ -9,6 +9,7 @@ import {
 } from "@amec/webasset/utils";
 import { tableOpt } from "../../utils.js";
 import { initSelect2, syncSelect2Value } from "../../select2.js";
+import { can, applyPagePolicy } from "../../service/permission.js";
 import {
 	getBudgetApprovalRules,
 	saveBudgetApprovalRule,
@@ -266,8 +267,13 @@ async function handleSaveRule(e) {
 	}
 }
 
-$(function () {
-	loadDropdownData().then(() => loadRules());
+$(async function () {
+	if (window.appReady) {
+		await window.appReady;
+	}
+	await loadDropdownData();
+	await loadRules();
+	applyPagePolicy();
 
 	$(document).on("change", "#filter-main-type, #filter-category, #filter-include-inactive", loadRules);
 	$(document).on("click", "#btn-refresh-rules", loadRules);
@@ -278,18 +284,29 @@ $(function () {
 		loadRules();
 	});
 
-	$(document).on("click", "#btn-add-rule", () => openModal(null));
+	$(document).on("click", "#btn-add-rule", () => {
+		if (!can("budget:rule_manage")) return;
+		openModal(null);
+	});
 	$(document).on("click", "#btn-close-rule-modal, #btn-cancel-rule-modal", closeModal);
 	$(document).on("change", "#rule-approver-type", toggleApproverFields);
-	$(document).on("submit", "#budget-rule-form", handleSaveRule);
+	$(document).on("submit", "#budget-rule-form", (e) => {
+		if (!can("budget:rule_manage")) {
+			e.preventDefault();
+			return;
+		}
+		handleSaveRule(e);
+	});
 
 	$(document).on("click", ".btn-edit-rule", function () {
+		if (!can("budget:rule_manage")) return;
 		const id = Number($(this).data("id"));
 		const rule = rulesCache.find((r) => Number(r.ID) === id);
 		if (rule) openModal(rule);
 	});
 
 	$(document).on("click", ".btn-delete-rule", async function () {
+		if (!can("budget:rule_manage")) return;
 		const id = Number($(this).data("id"));
 		const confirmed = await showConfirm("Delete this budget approval rule?");
 		if (!confirmed) return;

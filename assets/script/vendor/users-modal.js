@@ -1,6 +1,7 @@
 import { showLoader } from "@amec/webasset/preloader";
 import {
 	showMessage,
+	showErrorMessage,
 	showConfirm,
 	requiredForm,
 	resetForm,
@@ -12,12 +13,39 @@ import { escapeHtml, escapeAttribute } from "../utils.js";
 import {
 	createVendorUser,
 	updateVendorUser,
+	deleteVendorUser,
 	resetVendorUserPassword,
+	retryVendorUserRequestSync,
+	can,
 } from "../service/index.js";
 import { formatDateSafe } from "./shared.js";
-import { STATUS_CONFIG, normalizeUserStatus } from "./users-table.js";
+import {
+	STATUS_CONFIG,
+	normalizeUserStatus,
+	getVendorNameByCode,
+} from "./users-table.js";
 
 let selectedUser = null;
+
+function getCurrentEmpno() {
+	return (
+		String(
+			$("body").attr("empno") ||
+				localStorage.getItem("amecUserLogin") ||
+				"",
+		).trim() || ""
+	);
+}
+
+function assertManagePermission() {
+	if (!can("vendor:manage_users")) {
+		showErrorMessage(
+			"เฉพาะ Admin / PAD / PUR เท่านั้นที่สามารถเพิ่ม แก้ไข หรือลบผู้ใช้งานคู่ค้าได้",
+		);
+		return false;
+	}
+	return true;
+}
 
 export function getSelectedUser() {
 	return selectedUser;
@@ -53,8 +81,21 @@ export function openUserDrawer(user) {
 	$("#drawer-user-phone").text(user.USER_PHONE || "-");
 	$("#drawer-user-dept").text(user.USER_DEPT || positionLabel);
 
+	const hasPending = Boolean(user.PENDING_REQUEST);
+	$("#drawer-btn-edit, #drawer-btn-delete")
+		.prop("disabled", hasPending)
+		.toggleClass("btn-disabled opacity-50", hasPending);
+
 	const $alert = $("#drawer-user-alert");
-	if (statusKey === "INACTIVE") {
+	if (hasPending) {
+		$("#drawer-alert-title").text(
+			`PENDING APPROVAL (${user.PENDING_REQUEST.FORM_NO || user.PENDING_REQUEST.ACTION_TYPE})`,
+		);
+		$("#drawer-alert-text").text(
+			"บัญชีนี้มีคำขอเปลี่ยนแปลงที่อยู่ระหว่างรอผู้อนุมัติ (Approver) ตรวจสอบ จึงยังไม่สามารถส่งคำขอซ้ำได้จนกว่าเอกสารเดิมจะเสร็จสิ้น",
+		);
+		$alert.removeClass("hidden").addClass("flex");
+	} else if (statusKey === "INACTIVE") {
 		$("#drawer-alert-title").text("ACCOUNT SUSPENDED / LOCKED");
 		$("#drawer-alert-text").text(
 			"This vendor portal account is currently restricted from signing in. Verify authorization before reactivating.",
@@ -78,16 +119,24 @@ export function closeUserDrawer() {
 }
 
 export function openUserModal(user = null) {
+	if (!assertManagePermission()) return;
 	formRemoveError("#vendorUserForm");
 
 	if (user) {
-		$("#modal-user-title").text("Edit Vendor User Account");
+		if (user.PENDING_REQUEST) {
+			showMessage(
+				`บัญชีนี้มีคำขออนุมัติที่รอดำเนินการอยู่แล้ว (${user.PENDING_REQUEST.FORM_NO || ""})`,
+			);
+			return;
+		}
+		$("#modal-user-title").text("Request Edit Vendor User (PUR-VUSR)");
 		$("#modal-user-id").val(user.USER_ID || "");
 		changeDataSelect2("#modal-user-vendor", user.VND_CODE || "");
 		$("#modal-user-name").val(user.USER_NAME || "");
 		$("#modal-user-login").val(user.USER_LOGIN || "");
 		$("#modal-user-email").val(user.USER_EMAIL || "");
 		$("#modal-user-phone").val(user.USER_PHONE || "");
+		$("#modal-user-remark").val("");
 
 		const posVal = String(
 			user.USER_POSITION || user.USER_ROLE || user.USER_DEPT || "",
@@ -105,12 +154,13 @@ export function openUserModal(user = null) {
 		changeDataSelect2("#modal-user-role", posVal);
 		$("#modal-user-status").val(normalizeUserStatus(user.USER_STATUS));
 	} else {
-		$("#modal-user-title").text("Provision New Vendor User");
+		$("#modal-user-title").text("Request New Vendor User (PUR-VUSR)");
 		resetForm("#vendorUserForm");
 		$("#modal-user-id").val("");
+		$("#modal-user-remark").val("");
 		clearSelect2("#modal-user-vendor");
 		clearSelect2("#modal-user-role");
-		$("#modal-user-status").val("PENDING");
+		$("#modal-user-status").val("ACTIVE");
 	}
 
 	$("#vendorUserModal").removeClass("hidden").addClass("flex");
@@ -121,6 +171,7 @@ export function closeUserModal() {
 }
 
 export async function handleResetUserPassword() {
+	if (!assertManagePermission()) return;
 	if (!selectedUser) return;
 	const ok = await showConfirm({
 		title: "Send Password Reset?",
@@ -137,7 +188,82 @@ export async function handleResetUserPassword() {
 			await showMessage("Password reset link dispatched successfully.");
 		} catch (error) {
 			console.error(error);
-			await showMessage(error.message || "Failed to send password reset.");
+			await showErrorMessage(
+				error.message || "Failed to send password reset.",
+			);
+		} finally {
+			await showLoader({ show: false });
+		}
+	});
+}
+
+export async function handleDeleteUser(user, onSaved) {
+	if (!assertManagePermission()) return;
+	if (!user) return;
+	if (user.PENDING_REQUEST) {
+		await showMessage(
+			`บัญชีนี้มีคำขออนุมัติที่รอดำเนินการอยู่แล้ว (${user.PENDING_REQUEST.FORM_NO || ""})`,
+		);
+		return;
+	}
+
+	const empno = getCurrentEmpno();
+	if (!empno) {
+		await showErrorMessage("ไม่พบรหัสพนักงานผู้ทำรายการ กรุณาเข้าสู่ระบบใหม่");
+		return;
+	}
+
+	const ok = await showConfirm({
+		title: "สร้างคำขอระงับ/ลบบัญชีคู่ค้า (PUR-VUSR)?",
+		message: `ต้องการส่งคำขอระงับการใช้งานบัญชี '${user.USER_LOGIN}' (${user.USER_NAME || ""}) เข้าสู่ขั้นตอนอนุมัติหรือไม่? ข้อมูลในตาราง SCM.USERS จะถูกปรับเป็น Inactive หลังผู้อนุมัติอนุมัติแล้ว`,
+		acceptText: "Submit Approval Request",
+		cancelText: "Cancel",
+	});
+	if (!ok) return;
+
+	return withLock(async () => {
+		try {
+			await showLoader();
+			const res = await deleteVendorUser(user.USER_ID, {
+				REQUESTER_EMPNO: empno,
+				REMARK: `Request deactivate vendor user ${user.USER_LOGIN}`,
+			});
+			closeUserDrawer();
+			await showMessage(
+				res?.message ||
+					`ส่งคำขอระงับบัญชี (${res?.formNo || "PUR-VUSR"}) เข้าสู่สายอนุมัติแล้ว`,
+			);
+			await onSaved();
+		} catch (error) {
+			console.error(error);
+			await showErrorMessage(
+				error.message || "Failed to submit delete approval request.",
+			);
+		} finally {
+			await showLoader({ show: false });
+		}
+	});
+}
+
+export async function handleRetrySync(requestId, onSaved) {
+	if (!assertManagePermission()) return;
+	const ok = await showConfirm({
+		title: "Retry Sync to SCM.USERS?",
+		message: `ต้องการซิงก์คำขอ #${requestId} ที่อนุมัติแล้วไปยังระบบ SCM อีกครั้งหรือไม่?`,
+		acceptText: "Retry Sync",
+		cancelText: "Cancel",
+	});
+	if (!ok) return;
+
+	return withLock(async () => {
+		try {
+			await showLoader();
+			await retryVendorUserRequestSync(requestId);
+			await showMessage("ซิงก์ข้อมูลไปยังตาราง SCM.USERS เรียบร้อยแล้ว");
+			await onSaved();
+		} catch (error) {
+			console.error(error);
+			await showErrorMessage(error.message || "Failed to retry SCM sync.");
 		} finally {
 			await showLoader({ show: false });
 		}
@@ -145,34 +271,47 @@ export async function handleResetUserPassword() {
 }
 
 export async function handleSubmitUserForm(onSaved) {
+	if (!assertManagePermission()) return;
 	const isValid = await requiredForm("#vendorUserForm");
 	if (!isValid) return;
 
+	const empno = getCurrentEmpno();
+	if (!empno) {
+		await showErrorMessage("ไม่พบรหัสพนักงานผู้ทำรายการ กรุณาเข้าสู่ระบบใหม่");
+		return;
+	}
+
 	const id = $("#modal-user-id").val();
+	const vndCode = $("#modal-user-vendor").val();
 	const payload = {
-		VND_CODE: $("#modal-user-vendor").val(),
+		VND_CODE: vndCode,
+		VND_NAME: getVendorNameByCode(vndCode),
 		USER_NAME: $("#modal-user-name").val().trim(),
 		USER_LOGIN: $("#modal-user-login").val().trim(),
 		USER_EMAIL: $("#modal-user-email").val().trim(),
 		USER_PHONE: $("#modal-user-phone").val().trim(),
 		USER_ROLE: $("#modal-user-role").val(),
 		USER_STATUS: $("#modal-user-status").val(),
+		REMARK: $("#modal-user-remark").val().trim(),
+		REQUESTER_EMPNO: empno,
 	};
 
 	return withLock(async () => {
 		try {
 			await showLoader();
-			if (id) {
-				await updateVendorUser(id, payload);
-			} else {
-				await createVendorUser(payload);
-			}
+			const res = id
+				? await updateVendorUser(id, payload)
+				: await createVendorUser(payload);
 			closeUserModal();
+			await showMessage(
+				res?.message ||
+					`สร้างเอกสารขออนุมัติ ${res?.formNo || "PUR-VUSR"} เรียบร้อยแล้ว`,
+			);
 			await onSaved();
 		} catch (error) {
 			console.error(error);
-			await showMessage(
-				error.message || "Failed to save vendor user account.",
+			await showErrorMessage(
+				error.message || "Failed to submit vendor user approval request.",
 			);
 		} finally {
 			await showLoader({ show: false });

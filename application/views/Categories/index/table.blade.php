@@ -19,9 +19,10 @@
                 <tr class="bg-primary text-white text-xs uppercase tracking-wider">
                     <th class="font-mono w-20">ID</th>
                     <th>Category Name &amp; Hierarchy Path</th>
-                    <th class="w-48">Parent Category</th>
-                    <th class="w-24 text-right font-mono">Children</th>
-                    <th class="w-44 text-right">Actions</th>
+                    <th class="w-44">Parent Category</th>
+                    <th class="w-40">Owners</th>
+                    <th class="w-20 text-right font-mono">Children</th>
+                    <th class="w-40 text-right">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-base-200 text-sm"></tbody>

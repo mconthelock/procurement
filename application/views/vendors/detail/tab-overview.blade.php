@@ -67,7 +67,7 @@
             </div>
 
             <!-- TAX ID / Swift Code -->
-            <div class="space-y-1">
+            <div class="vendor-accounting-only space-y-1">
                 <span class="block text-xs uppercase font-bold text-mute">TAX. ID / Swift Code</span>
                 <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                     <p id="view-VND_TAXNO" class="text-sm font-mono font-semibold text-primary">-</p>
@@ -75,7 +75,7 @@
             </div>
 
             <!-- CA No. -->
-            <div class="space-y-1">
+            <div class="vendor-accounting-only space-y-1">
                 <span class="block text-xs uppercase font-bold text-mute">CA No. (Control Agreement)</span>
                 <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                     <p id="view-VND_CANO" class="text-sm font-mono font-medium text-primary">-</p>
@@ -83,7 +83,7 @@
             </div>
 
             <!-- BA No. -->
-            <div class="space-y-1">
+            <div class="vendor-accounting-only space-y-1">
                 <span class="block text-xs uppercase font-bold text-mute">BA No. (Basic Agreement)</span>
                 <div class="min-h-9.5 px-3 py-2 bg-base-200 border border-base-300 flex items-center">
                     <p id="view-VND_BANO" class="text-sm font-mono font-medium text-primary">-</p>

@@ -1,21 +1,21 @@
 /**
  * Shared Budget Module Shell:
- * - Renders 5-section grouped navigation filtered by role
- * - Renders Mock Role Switcher & Reset Mock button (only when USE_MOCK === true)
- * - Enforces page-level role guard (#budget-access-denied vs #budget-page-content)
+ * - Hydrates authenticated session user & App Permissions RBAC
+ * - Loads organization hierarchy (divisions, departments, cost centers) from AMEC API
+ * - Renders 5-section grouped navigation filtered by permissions
+ * - Enforces page-level access guard (#budget-access-denied vs #budget-page-content)
  */
-import { showMessage, showConfirm } from "@amec/webasset/utils";
+import { currentUser as getSessionUser } from "@amec/webasset/api/amec";
 import { escapeHtml } from "../utils.js";
-import { initSelect2 } from "../select2.js";
-import { USE_MOCK, getOrg, getMe, resetMockData } from "./services/budgetApi.js";
+import { getPermissions, applyPagePolicy } from "../service/permission.js";
+import { getOrg } from "./services/budgetApi.js";
 import {
 	PAGES,
 	SECTIONS,
-	getCurrentUser,
 	setCurrentUser,
 	canAccessPage,
 	scopeLabel,
-	renderRoleSwitcher,
+	deriveRoleFromPermissions,
 } from "./utils/roleGuard.js";
 
 export function budgetBaseUrl() {
@@ -70,7 +70,7 @@ function applyGuardAndScope(user, org, pageKey) {
 		$("#budget-access-denied").addClass("hidden");
 		$("#budget-page-content").removeClass("hidden");
 	} else {
-		$("#budget-denied-role").text(user.role);
+		$("#budget-denied-role").text(user?.role || "UNAUTHORIZED");
 		$("#budget-access-denied").removeClass("hidden");
 		$("#budget-page-content").addClass("hidden");
 	}
@@ -82,57 +82,33 @@ function applyGuardAndScope(user, org, pageKey) {
  * @param {{ onRoleChange?: (ctx: { user:object, org:object, allowed:boolean }) => void }} opt
  */
 export async function initBudgetShell({ onRoleChange } = {}) {
+	if (window.appReady) {
+		await window.appReady;
+	}
 	const pageKey = $("#budget-page-key").val() || "dashboard";
-	const org = await getOrg();
+	const rbacPerms = getPermissions();
+	const hasRbac = rbacPerms && Object.keys(rbacPerms).length > 0;
 
-	if (!USE_MOCK) {
-		const me = await getMe();
-		if (me) setCurrentUser(me, { persist: false });
-	}
+	const [sessionUser, org] = await Promise.all([
+		getSessionUser().catch(() => null),
+		getOrg().catch(() => ({ divisions: [], departments: [], costCenters: [] })),
+	]);
 
-	const refresh = (user) => {
-		renderModuleNav(user, pageKey);
-		const allowed = applyGuardAndScope(user, org, pageKey);
-		onRoleChange?.({ user, org, allowed });
-		return allowed;
-	};
+	const info = sessionUser?.info || {};
+	const user = setCurrentUser({
+		empno: sessionUser?.empno || info.SEMPNO || "",
+		name: sessionUser?.username || info.SNAME || "",
+		role: deriveRoleFromPermissions(hasRbac ? rbacPerms : {}),
+		divisionId: info.SDIVCODE || null,
+		deptId: info.SDEPCODE || null,
+		costCenterId: info.SSECCODE || info.SDEPCODE || null,
+		...(hasRbac ? { permissions: rbacPerms } : {}),
+	});
 
-	const initialUser = getCurrentUser();
+	renderModuleNav(user, pageKey);
+	const allowed = applyGuardAndScope(user, org, pageKey);
+	applyPagePolicy();
+	await onRoleChange?.({ user, org, allowed });
 
-	if (USE_MOCK) {
-		const $switcher = $("#budget-role-switcher");
-		if ($switcher.length) {
-			$switcher.removeClass("hidden").addClass("flex");
-			renderRoleSwitcher($switcher[0], {
-				org,
-				onScopeUpdate: ($scope) => {
-					initSelect2($scope, { width: "16rem" });
-				},
-				onChange: (nextUser) => {
-					showMessage(`Switched mock role to ${nextUser.role}`, "info");
-					refresh(nextUser);
-				},
-			});
-			await initSelect2($switcher.find("select").eq(0), { width: "11rem" });
-			await initSelect2($switcher.find("select").eq(1), { width: "16rem" });
-		}
-		const $reset = $("#budget-mock-reset");
-		if ($reset.length) {
-			$reset.removeClass("hidden").off("click.budgetReset").on("click.budgetReset", async () => {
-				const ok = await showConfirm({
-					title: "Reset Mock Data?",
-					message: "Restore all budget mock plans, categories, forms, and transactions to initial seed state.",
-					acceptText: "Reset",
-					cancelText: "Cancel",
-				});
-				if (!ok) return;
-				resetMockData();
-				showMessage("Mock data restored to seed state.", "success");
-				refresh(getCurrentUser());
-			});
-		}
-	}
-
-	const allowed = refresh(initialUser);
-	return { user: initialUser, org, pageKey, allowed };
+	return { user, org, pageKey, allowed };
 }

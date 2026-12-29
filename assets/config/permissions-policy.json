@@ -1,0 +1,77 @@
+{
+  "_comment": "Runtime UI Permission Policy (edit without rebuilding JS). Keys under 'pages' match <body menuTitle='...'>.",
+  "global": {},
+  "pages": {
+    "nav-vendors": {
+      ".vendor-write-only": ["vendor:write"],
+      "[data-filter-tab=\"DOMESTIC\"]": ["vendor:read_full"],
+      "[data-filter-tab=\"OVERSEA\"]": ["vendor:read_full"],
+      "[data-filter-tab=\"SUBCON\"]": ["vendor:read_full", "vendor:read_subcon"],
+      "[data-tab=\"tab-financial\"]": ["vendor:read_full"],
+      "#export-vendor": ["vendor:read_full"],
+      "#btn-export-profile": ["vendor:read_full"],
+      "#btn-open-group-manager": ["vendor:write"],
+      ".btn-open-group-from-scm": ["vendor:write"]
+    },
+    "nav-vendors-users": {
+      ".vendor-user-write-only": ["vendor:manage_users"],
+      "#open-create-user-modal": ["vendor:manage_users"],
+      "#drawer-btn-edit": ["vendor:manage_users"],
+      "#drawer-btn-delete": ["vendor:manage_users"],
+      "#drawer-btn-reset-pw": ["vendor:manage_users"]
+    },
+    "nav-products": {
+      ".product-write-only": ["product:write"]
+    },
+    "nav-product-category": {
+      ".category-root-only": ["category:write_root"],
+      ".category-write-any": ["category:write_root", "category:write_sub"]
+    },
+    "quotations": {
+      ".quotation-write-only": ["quotation:write"],
+      ".quotation-approve-only": ["quotation:approve"]
+    },
+    "pr-list": {
+      ".pr-write-only": ["pr:write"],
+      ".pr-purchaser-map-only": ["pr:assign_purchaser"]
+    },
+    "pr-purchaser-map": {
+      "#btn-add-map": ["pr:assign_purchaser"],
+      ".btn-edit-map": ["pr:assign_purchaser"],
+      ".btn-delete-map": ["pr:assign_purchaser"]
+    },
+    "budget-gl-mapping": {
+      "#gl-bulk-assign-btn": ["budget:gl_map"],
+      "#gl-bulk-unmap-btn": ["budget:gl_map"]
+    },
+    "budget-cycles": {
+      "#cyc-new-btn": ["budget:cycle_manage"],
+      "#cyc-rollover-btn": ["budget:cycle_manage"]
+    },
+    "budget-approval-rules": {
+      "#btn-add-rule": ["budget:rule_manage"],
+      ".btn-edit-rule": ["budget:rule_manage"],
+      ".btn-delete-rule": ["budget:rule_manage"]
+    },
+    "budget-categories": {
+      "#cat-add-main-btn": ["budget:category_root"]
+    },
+    "nav-orders": {
+      ".po-price-only": ["po:read_price"],
+      ".po-write-only": ["po:write"],
+      ".po-report-only": ["po:report"],
+      ".po-create-pr-only": ["pr:write"],
+      "#export-po-list": ["po:report"]
+    },
+    "nav-orders-report": {
+      ".po-price-only": ["po:read_price"],
+      "#export-report-csv": ["po:report"],
+      "#print-report-btn": ["po:report"]
+    },
+    "item-master": {
+      "#import-excel": ["item_master:write"],
+      "#detail-btn-edit-origin": ["item_master:write"],
+      "#btn-edit-origin-inline": ["item_master:write"]
+    }
+  }
+}

@@ -34,5 +34,15 @@
                 Changing parent updates inherited dynamic attributes automatically.
             </p>
         </fieldset>
+
+        <fieldset class="fieldset md:col-span-12">
+            <label for="detail-category-owners" class="label text-sm font-semibold text-primary">
+                Owners (หน่วยงานเจ้าของหมวด)
+            </label>
+            <select id="detail-category-owners" name="OWNERS" multiple class="select select-sm select-bordered w-full text-sm"></select>
+            <p id="detail-category-owners-help" class="text-xs text-mute mt-1">
+                เลือก <strong>ALL</strong> สำหรับหมวดกลาง หรือเลือก Division / Department / Section ที่เป็นเจ้าของ (เว้นว่างในหมวดย่อยเพื่อสืบทอดจากหมวดแม่)
+            </p>
+        </fieldset>
     </form>
 </section>

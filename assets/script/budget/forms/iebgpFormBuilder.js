@@ -26,8 +26,11 @@ export function buildIebgpPayload({ plan, categories = [], remarks = "", attachm
 
 	const header = {
 		plan_id: plan.id,
+		cycle_id: plan.cycleId,
 		fiscal_year: plan.fiscalYear,
 		cycle_type: plan.cycleType,
+		div_id: plan.divId || null,
+		dept_id: plan.deptId || null,
 		cost_center_id: plan.costCenterId,
 		total_y0_thb: totals.y0,
 		total_y1_thb: totals.y1,

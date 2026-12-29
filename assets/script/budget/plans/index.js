@@ -100,7 +100,7 @@ function syncCreateButton() {
 	}
 	if (!can(user, "editPlan")) {
 		$btn.prop("disabled", true);
-		$hint.text("Switch to DEPT role to create a Cost Center plan.");
+		$hint.text("You do not have permission to create a Cost Center plan.");
 		return;
 	}
 	const exists = allScopedPlans.some(
@@ -133,7 +133,7 @@ function isEditableRow(row) {
 
 function renderActionButtons(row) {
 	const btns = [];
-	const editUrl = budgetUrl(`plans/${encodeURIComponent(row.id)}/edit`);
+	const editUrl = budgetUrl(`plan_edit/${encodeURIComponent(row.id)}`);
 
 	if (isEditableRow(row)) {
 		btns.push(`<a href="${escapeHtml(editUrl)}" class="btn btn-sm btn-primary gap-1">
@@ -282,12 +282,15 @@ async function handleCreatePlan() {
 	const $btn = $("#plans-create-btn").prop("disabled", true);
 	try {
 		const created = await createPlan({
+			cycleId: openCycle.id,
 			fiscalYear: openCycle.fiscalYear,
 			cycleType: openCycle.cycleType,
 			costCenterId: user.costCenterId,
+			divId: user.divisionId,
+			deptId: user.deptId,
 		});
 		showMessage(`Created draft plan ${created.id}.`, "success");
-		window.location.href = budgetUrl(`plans/${encodeURIComponent(created.id)}/edit`);
+		await loadPlans();
 	} catch (err) {
 		showErrorMessage(err.message);
 		$btn.prop("disabled", false);

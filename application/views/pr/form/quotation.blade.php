@@ -70,7 +70,7 @@
                 class="input input-sm input-bordered w-full font-mono text-right border-base-300">
         </div>
 
-        <div class="md:col-span-8">
+        <div class="md:col-span-6">
             <label for="pr-purpose" class="block text-sm font-semibold text-primary mb-1">
                 Purpose / Justification <span class="text-error">*</span>
             </label>
@@ -79,7 +79,19 @@
                 class="input input-sm input-bordered w-full border-base-300">
         </div>
 
-        <div class="md:col-span-4">
+        <div class="md:col-span-3">
+            <label for="pr-budget-req-form-no" class="block text-sm font-semibold text-primary mb-1">
+                Budget Requisition Form No <span id="pr-budget-req-req-star" class="text-error hidden">*</span>
+            </label>
+            <input type="text" id="pr-budget-req-form-no" maxlength="100"
+                placeholder="เช่น IEBGP-26-0001"
+                class="input input-sm input-bordered w-full font-mono border-base-300">
+            <div id="pr-budget-req-hint" class="text-xs text-mute mt-1">
+                บังคับระบุก่อนส่งอนุมัติเมื่อยอดรวม &ge; 100,000 THB
+            </div>
+        </div>
+
+        <div class="md:col-span-3">
             <label for="pr-remarks" class="block text-sm font-semibold text-primary mb-1">
                 Remarks
             </label>

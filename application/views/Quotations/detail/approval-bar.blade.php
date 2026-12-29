@@ -9,7 +9,7 @@
             <span class="material-symbols-outlined text-[18px]">delete</span>
             <span>Delete Draft</span>
         </button>
-        <button type="button" id="btn-qt-save" class="btn btn-sm btn-outline border-primary gap-1.5">
+        <button type="button" id="btn-qt-save" class="btn btn-sm btn-outline border-primary gap-1.5 hidden">
             <span class="material-symbols-outlined text-[18px]">save</span>
             <span>Save Draft</span>
         </button>

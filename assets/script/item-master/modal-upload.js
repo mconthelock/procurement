@@ -4,10 +4,13 @@ import { readInput } from "@amec/webasset/excel";
 import { showLoader } from "@amec/webasset/preloader";
 import { showErrorMessage, showMessage } from "@amec/webasset/utils";
 import { uploadItemOrigin } from "../service/index.js";
+import { can } from "../service/permission.js";
 import { currentUser } from "@amec/webasset/api/amec";
+import { mapOriginUploadRows } from "./shared.js";
 
 export const modalUpload = {
 	id: "modal-upload",
+	onSuccess: null,
 	inputFile: function () {
 		return $("#excel-file");
 	},
@@ -21,7 +24,8 @@ export const modalUpload = {
 		}
 		$("#" + this.id).prop("checked", isShow ? "checked" : false);
 	},
-	init: async function () {
+	init: async function ({ onSuccess = null } = {}) {
+		this.onSuccess = typeof onSuccess === "function" ? onSuccess : null;
 		const modal = createModal({
 			id: this.id,
 			title: "Import Data by Excel Template",
@@ -164,6 +168,10 @@ export const modalUpload = {
 		 */
 		$(document).on("click", "#upload-excel", async function () {
 			try {
+				if (!can("item_master:write")) {
+					showMessage("You do not have permission to import Item Master data.", "warning");
+					return;
+				}
 				showLoader();
 				const file = self.inputFile()[0].files[0];
 				if (!file) {
@@ -183,31 +191,28 @@ export const modalUpload = {
 						{ key: "MFG_ADDRESS", header: "Manufacturer Address", column: "E" },
 					],
 				});
-				const mapData = data
-					.map((row) => ({
-						...row,
-						CREATEBY: user.empno,
-						COUNTRY_MODE: 0,
-						ORIGIN_TYPE:
-							row.ORIGIN_TYPE == "Trading"
-								? 1
-								: row.ORIGIN_TYPE == "Processing"
-									? 2
-									: row.ORIGIN_TYPE == "Manufacturer"
-										? 3
-										: null,
-					}))
-					.filter((row) => row.BULKCODE && row.COUNTRY);
+				const { valid: mapData, skipped } = mapOriginUploadRows(
+					data,
+					user?.empno || "",
+				);
 				if (mapData.length === 0) {
-					showMessage("No valid data to upload.", "warning");
+					showMessage(
+						"No valid rows to upload. Ensure BULK Code, Type (Trading/Process/Manufacturing), and Country are filled.",
+						"warning",
+					);
 					return;
 				}
 				const res = await uploadItemOrigin(mapData);
-				if (!res.status) {
-					throw new Error(res.message);
+				if (!res?.status) {
+					throw new Error(res?.message || "Upload failed");
 				}
-				showMessage("Upload successful.", "success");
+				const msg =
+					skipped > 0
+						? `Uploaded ${mapData.length} row(s) (${skipped} incomplete row(s) skipped).`
+						: `Uploaded ${mapData.length} row(s) successfully.`;
+				showMessage(msg, "success");
 				self.show(false);
+				if (self.onSuccess) self.onSuccess();
 			} catch (error) {
 				console.error(error);
 				showErrorMessage(error.message);

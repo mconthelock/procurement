@@ -9,6 +9,8 @@ import {
 } from "@amec/webasset/utils";
 import { tableOpt } from "../utils.js";
 import { initSelect2, syncSelect2Value } from "../select2.js";
+import { can } from "../service/permission.js";
+import { getAppBaseUrl } from "./shared.js";
 import {
 	getPurchaserMappings,
 	savePurchaserMapping,
@@ -235,7 +237,15 @@ async function handleSaveMapping(e) {
 	}
 }
 
-$(function () {
+$(async function () {
+	if (window.appReady) {
+		await window.appReady;
+	}
+	if (!can("pr:assign_purchaser")) {
+		showErrorMessage("เฉพาะ Admin / PAD เท่านั้นที่สามารถจัดการ Purchaser Map ได้");
+		window.location.href = `${getAppBaseUrl()}/PurchaseReq`;
+		return;
+	}
 	loadMappings();
 
 	$(document).on("click", "#btn-search-map, #btn-refresh-map", loadMappings);

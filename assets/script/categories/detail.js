@@ -22,8 +22,11 @@ import {
 import {
 	extractApiError,
 	getAppEnv,
+	getCurrentUserOrgCodes,
+	initCategoryOwnersSelect2,
 	initParentCategorySelect2,
 } from "./shared.js";
+import { can, scopeOf, applyPagePolicy } from "../service/permission.js";
 import { attributesTable } from "./attributes-table.js";
 import { modalAttribute } from "./modal-attribute.js";
 
@@ -33,6 +36,8 @@ const state = {
 	treeNodes: [],
 	flatCategories: [],
 	registeredFunctions: [],
+	ownerCodes: null,
+	canEditCategory: false,
 };
 
 async function loadAttributes() {
@@ -62,8 +67,11 @@ async function loadAttributes() {
 async function loadPageData() {
 	showLoader({ show: true });
 	try {
+		const allowRoot = can("category:write_root");
+		const allowSub = can("category:write_sub");
+
 		const [tree, fnList] = await Promise.all([
-			getCategoryTree(),
+			getCategoryTree(state.ownerCodes),
 			getAttributeFunctions().catch(() => []),
 		]);
 
@@ -77,19 +85,28 @@ async function loadPageData() {
 		});
 
 		if (state.categoryId) {
-			const category = await getCategories(state.categoryId);
-			state.category = category;
-
 			const flatMatch = state.flatCategories.find(
 				(c) => Number(c.CATEGORY_ID) === Number(state.categoryId),
 			);
+			if (scopeOf("category:read") !== "ALL" && !flatMatch) {
+				showErrorMessage("คุณไม่มีสิทธิ์เข้าดูหมวดหมู่สินค้านี้");
+				window.location.href = `${getAppEnv()}/Categories`;
+				return;
+			}
+
+			const category = await getCategories(state.categoryId);
+			state.category = category;
+			state.canEditCategory =
+				allowRoot || (allowSub && category.PARENT_ID != null);
 
 			$("#detail-category-title").text(category.CATEGORY_NAME || "");
 			$("#detail-category-id-badge").text(`ID: #${category.CATEGORY_ID}`);
 			$("#detail-category-path").text(
 				`Hierarchy Path: ${flatMatch?.PATH || category.CATEGORY_NAME}`,
 			);
-			$("#detail-category-name").val(category.CATEGORY_NAME || "");
+			$("#detail-category-name")
+				.val(category.CATEGORY_NAME || "")
+				.prop("disabled", !state.canEditCategory);
 
 			const excludeIds = collectSubtreeIds(
 				state.treeNodes,
@@ -102,12 +119,42 @@ async function loadPageData() {
 				selectedValue: category.PARENT_ID
 					? String(category.PARENT_ID)
 					: "",
+				allowRoot,
+			});
+			$("#detail-category-parent").prop("disabled", !state.canEditCategory);
+
+			const displayedOwners =
+				Array.isArray(category.OWNERS) && category.OWNERS.length > 0
+					? category.OWNERS
+					: !allowRoot && Array.isArray(flatMatch?.EFFECTIVE_OWNERS)
+						? flatMatch.EFFECTIVE_OWNERS
+						: [];
+			await initCategoryOwnersSelect2({
+				selector: "#detail-category-owners",
+				selectedValues: displayedOwners,
+				disabled: !allowRoot,
 			});
 
-			$("#btn-open-create-attribute").prop("disabled", false);
+			$("#btn-save-category-info").toggleClass(
+				"hidden",
+				!state.canEditCategory,
+			);
+			$("#btn-open-create-attribute")
+				.toggleClass("hidden", !state.canEditCategory)
+				.prop("disabled", !state.canEditCategory);
+			attributesTable.setCanEdit(state.canEditCategory);
 			await loadAttributes();
 		} else {
-			$("#detail-category-title").text("New Category");
+			if (!allowRoot && !allowSub) {
+				showErrorMessage("คุณไม่มีสิทธิ์สร้างหมวดหมู่สินค้า");
+				window.location.href = `${getAppEnv()}/Categories`;
+				return;
+			}
+			state.canEditCategory = true;
+
+			$("#detail-category-title").text(
+				allowRoot ? "New Category" : "New Sub-Category",
+			);
 			$("#detail-category-id-badge").text("ID: NEW");
 			$("#detail-category-path").text(
 				"Save this category first to configure dynamic attributes.",
@@ -119,9 +166,17 @@ async function loadPageData() {
 				flatCategories: state.flatCategories,
 				excludeIds: [],
 				selectedValue: "",
+				allowRoot,
 			});
+			await initCategoryOwnersSelect2({
+				selector: "#detail-category-owners",
+				selectedValues: allowRoot ? ["ALL"] : [],
+				disabled: !allowRoot,
+			});
+			attributesTable.setCanEdit(true);
 			await attributesTable.render([]);
 		}
+		applyPagePolicy();
 	} catch (error) {
 		showErrorMessage(
 			extractApiError(error, "Failed to load category detail"),
@@ -132,15 +187,32 @@ async function loadPageData() {
 }
 
 async function handleSaveCategoryInfo() {
+	if (!state.canEditCategory) {
+		showErrorMessage("คุณไม่มีสิทธิ์แก้ไขหมวดหมู่สินค้านี้");
+		return;
+	}
 	formRemoveError("#form-category-detail");
 	if (!requiredForm($("#form-category-detail"))) return;
 
+	const allowRoot = can("category:write_root");
 	const name = ($("#detail-category-name").val() || "").trim();
 	const parentVal = $("#detail-category-parent").val();
+	if (!allowRoot && !parentVal) {
+		showErrorMessage(
+			"กรุณาเลือก Parent Category (สิทธิ์ของคุณสร้างได้เฉพาะหมวดย่อย)",
+		);
+		return;
+	}
+
 	const payload = {
 		CATEGORY_NAME: name,
 		PARENT_ID: parentVal ? Number(parentVal) : null,
 	};
+	if (allowRoot) {
+		const ownersVal = $("#detail-category-owners").val();
+		payload.OWNERS =
+			Array.isArray(ownersVal) && ownersVal.length > 0 ? ownersVal : null;
+	}
 
 	showLoader({ show: true });
 	try {
@@ -186,6 +258,12 @@ function bindEvents() {
 }
 
 $(async () => {
+	await window.appReady;
+	state.ownerCodes =
+		scopeOf("category:read") === "ALL"
+			? null
+			: await getCurrentUserOrgCodes();
+
 	const rawId = ($("#category-id").val() || "").trim();
 	state.categoryId = rawId ? Number(rawId) : null;
 

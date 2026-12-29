@@ -22,7 +22,7 @@
             <span class="material-symbols-outlined text-[18px]">refresh</span>
             <span>Refresh</span>
         </button>
-        <button type="button" id="btn-open-create-category" class="btn btn-sm btn-primary gap-1.5">
+        <button type="button" id="btn-open-create-category" class="btn btn-sm btn-primary gap-1.5 category-write-any">
             <span class="material-symbols-outlined text-[18px]">add</span>
             <span>New Category</span>
         </button>

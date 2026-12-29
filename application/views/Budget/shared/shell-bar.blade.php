@@ -1,9 +1,9 @@
-{{-- Shared Budget Module Shell Bar: 5-Section Navigation + Mock Role Switcher --}}
+{{-- Shared Budget Module Shell Bar: 5-Section Navigation --}}
 <input type="hidden" id="app-env" value="{{ $_ENV['APP_ENV'] }}">
 <input type="hidden" id="budget-page-key" value="{{ $pageKey ?? 'dashboard' }}">
 
 <div class="bg-base-100 border border-base-300 shadow-sm">
-    {{-- Top Meta + Mock Role Switcher Strip --}}
+    {{-- Top Meta Strip --}}
     <div class="px-space-md py-2.5 bg-base-200 border-b border-base-300 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
             <span class="badge badge-sm badge-primary font-mono font-bold uppercase tracking-wider">AMEC-BUDGET</span>
@@ -12,12 +12,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <div id="budget-role-switcher" class="hidden flex-wrap items-center gap-2"></div>
-            <button type="button" id="budget-mock-reset" class="btn btn-sm btn-outline hidden gap-1"
-                title="Reset mock seed data">
-                <span class="material-symbols-outlined text-[18px]">restart_alt</span>
-                <span>Reset Mock</span>
-            </button>
+            <span id="budget-scope-badge" class="badge badge-sm badge-outline font-mono"></span>
         </div>
     </div>
 

@@ -1,10 +1,12 @@
 import $ from "jquery";
+import { currentUser } from "@amec/webasset/api/amec";
 import { showLoader } from "@amec/webasset/preloader";
 import {
 	showMessage,
 	showErrorMessage,
 	showConfirm,
 } from "@amec/webasset/utils";
+import { can, scopeOf } from "../service/permission.js";
 import { getQuotations, getQuotationById } from "../service/quotations.js";
 import { initSelect2, destroySelect2, syncSelect2Value } from "../select2.js";
 import {
@@ -24,9 +26,16 @@ import {
 	getFiscalYearFromIsoDate,
 } from "./shared.js";
 
+const BUDGET_REQ_THRESHOLD_THB = 100000;
 let currentQuotation = null;
 let budgetLinesCache = [];
 let editingPr = null;
+let currentGrandTotalThb = 0;
+const userCtx = {
+	empno: "",
+	deptCode: "",
+	divCode: "",
+};
 
 function getTodayIso() {
 	return new Date().toISOString().slice(0, 10);
@@ -136,6 +145,12 @@ async function renderQuotationItems(quotation, existingItems = []) {
 						<div class="font-mono font-semibold text-primary">${escapeHtml(sku)}</div>
 						<div class="text-xs text-mute">${escapeHtml(name)} (${escapeHtml(qi.UNIT_CODE)})</div>
 					</td>
+					<td>
+						<input type="text" maxlength="50"
+							value="${escapeHtml(existing?.VENDOR_CODE || qi.VENDOR_CODE || quotation?.VENDOR_CODE || "")}"
+							placeholder="Vendor"
+							class="input input-sm input-bordered w-full font-mono border-base-300 pr-item-vendor">
+					</td>
 					<td class="text-right font-mono">${formatMoney(qi.UNIT_PRICE)} ${escapeHtml(qi.CURRENCY_CODE || "THB")}</td>
 					<td class="text-right font-mono text-mute">${Number(qi.MIN_QUANTITY || 1)}</td>
 					<td>
@@ -175,7 +190,14 @@ function recalcTotals() {
 		grandThb += lineThb;
 	});
 
-	$("#pr-total-thb").text(formatMoney(grandThb));
+	currentGrandTotalThb = Math.round(grandThb * 100) / 100;
+	$("#pr-total-thb").text(formatMoney(currentGrandTotalThb));
+
+	const requiresBudgetReq = currentGrandTotalThb >= BUDGET_REQ_THRESHOLD_THB;
+	$("#pr-budget-req-req-star").toggleClass("hidden", !requiresBudgetReq);
+	$("#pr-budget-req-hint")
+		.toggleClass("text-error font-semibold", requiresBudgetReq)
+		.toggleClass("text-mute", !requiresBudgetReq);
 }
 
 function collectSelectedItems() {
@@ -192,6 +214,7 @@ function collectSelectedItems() {
 		const unitPrice = Number($tr.data("unit-price") || 0);
 		const qty = Number($tr.find(".pr-item-qty").val() || 0);
 		const budgetLineId = Number($tr.find(".pr-item-budget").val() || 0);
+		const vendorCode = $tr.find(".pr-item-vendor").val()?.trim() || null;
 		const remarks = $tr.find(".pr-item-remark").val()?.trim() || null;
 
 		if (qty < moq) {
@@ -203,6 +226,7 @@ function collectSelectedItems() {
 
 		selected.push({
 			QUOTATION_ITEM_ID: qtItemId,
+			...(vendorCode ? { VENDOR_CODE: vendorCode } : {}),
 			QUANTITY: qty,
 			BUDGET_LINE_ID: budgetLineId,
 			REMARKS: remarks,
@@ -345,6 +369,7 @@ async function savePrData() {
 	const empno = $("#pr-requester-empno").val().trim() || getCurrentEmpno();
 	const payloadItems = selected.map((s) => ({
 		QUOTATION_ITEM_ID: s.QUOTATION_ITEM_ID,
+		...(s.VENDOR_CODE ? { VENDOR_CODE: s.VENDOR_CODE } : {}),
 		QUANTITY: s.QUANTITY,
 		BUDGET_LINE_ID: s.BUDGET_LINE_ID,
 		REMARKS: s.REMARKS,
@@ -359,6 +384,7 @@ async function savePrData() {
 			COST_CENTER_ID: $("#pr-cost-center").val().trim(),
 			REQUIRED_DATE: $("#pr-required-date").val(),
 			EXCHANGE_RATE: Number($("#pr-exchange-rate").val() || 1),
+			BUDGET_REQ_FORM_NO: $("#pr-budget-req-form-no").val()?.trim() || null,
 			PURPOSE: $("#pr-purpose").val().trim(),
 			REMARKS: $("#pr-remarks").val()?.trim() || null,
 			items: payloadItems,
@@ -378,6 +404,7 @@ async function savePrData() {
 		EXCHANGE_RATE: Number($("#pr-exchange-rate").val() || 1),
 		PURPOSE: $("#pr-purpose").val().trim(),
 		REMARKS: $("#pr-remarks").val()?.trim() || null,
+		BUDGET_REQ_FORM_NO: $("#pr-budget-req-form-no").val()?.trim() || null,
 		items: payloadItems,
 	});
 	$("#pr-id").val(created.ID);
@@ -390,6 +417,16 @@ async function initEditMode(prId) {
 	try {
 		const res = await getPurchaseRequisitionById(prId, getCurrentEmpno());
 		editingPr = res.pr;
+
+		const actor = userCtx.empno || String(getCurrentEmpno() || "").trim();
+		const creator = String(
+			editingPr?.INPUTER_EMPNO || editingPr?.REQUESTER_EMPNO || "",
+		).trim();
+		if (actor && creator && creator !== actor) {
+			showErrorMessage("เฉพาะผู้สร้าง PR เท่านั้นที่สามารถแก้ไขได้");
+			window.location.href = `${getAppBaseUrl()}/PurchaseReq/detail/${prId}`;
+			return;
+		}
 
 		$("#pr-form-title").text(`Edit PR: ${editingPr.PR_NO}`);
 		$("#pr-form-status-badge").text(editingPr.STATUS);
@@ -426,6 +463,7 @@ async function initEditMode(prId) {
 		$("#pr-date").val(editingPr.PR_DATE);
 		$("#pr-required-date").val(editingPr.REQUIRED_DATE);
 		$("#pr-exchange-rate").val(editingPr.EXCHANGE_RATE || 1);
+		$("#pr-budget-req-form-no").val(editingPr.BUDGET_REQ_FORM_NO || "");
 		$("#pr-purpose").val(editingPr.PURPOSE);
 		$("#pr-remarks").val(editingPr.REMARKS || "");
 
@@ -439,11 +477,40 @@ async function initEditMode(prId) {
 }
 
 $(async function () {
+	if (window.appReady) {
+		await window.appReady;
+	}
+	if (!can("pr:write")) {
+		showErrorMessage("คุณไม่มีสิทธิ์สร้างหรือแก้ไข PR");
+		window.location.href = `${getAppBaseUrl()}/PurchaseReq`;
+		return;
+	}
+
+	try {
+		const u = await currentUser();
+		userCtx.empno = String(u?.empno || u?.info?.SEMPNO || "").trim();
+		userCtx.deptCode = String(u?.info?.SDEPCODE || "").trim();
+		userCtx.divCode = String(u?.info?.SDIVCODE || "").trim();
+	} catch {
+		userCtx.empno = String(getCurrentEmpno() || "").trim();
+	}
+
 	const today = getTodayIso();
 	$("#pr-date").val(today);
 	$("#pr-required-date").val(today);
-	if (getCurrentEmpno()) {
-		$("#pr-requester-empno").val(getCurrentEmpno());
+	if (userCtx.empno) {
+		$("#pr-requester-empno").val(userCtx.empno);
+	}
+	if (userCtx.deptCode && !$("#pr-id").val()) {
+		if (!$("#pr-cost-center").val()) {
+			$("#pr-cost-center").val(userCtx.deptCode);
+		}
+		if (!$("#pr-dept-id").val()) {
+			$("#pr-dept-id").val(userCtx.deptCode);
+		}
+		if (scopeOf("pr:write") !== "ALL") {
+			$("#pr-cost-center").prop("readonly", true);
+		}
 	}
 
 	await Promise.all([
@@ -477,6 +544,15 @@ $(async function () {
 	});
 
 	$(document).on("click", "#btn-submit-pr", async () => {
+		const budgetReqFormNo = $("#pr-budget-req-form-no").val()?.trim() || "";
+		if (currentGrandTotalThb >= BUDGET_REQ_THRESHOLD_THB && !budgetReqFormNo) {
+			showErrorMessage(
+				"ยอดเงินรวมตั้งแต่ 100,000 บาทขึ้นไป กรุณาระบุเลขที่ Budget Requisition Form ก่อนส่งอนุมัติ",
+			);
+			$("#pr-budget-req-form-no").focus();
+			return;
+		}
+
 		const isReturned = $("#pr-status").val() === "RETURNED";
 		const confirmed = await showConfirm(
 			isReturned

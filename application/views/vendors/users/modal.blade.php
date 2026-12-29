@@ -111,14 +111,23 @@
                             <option value="Management / Director">Management / Director</option>
                         </select>
                     </fieldset>
+
+                    <fieldset class="fieldset p-0 gap-1">
+                        <label for="modal-user-remark" class="label p-0 text-sm uppercase font-bold text-primary">
+                            Change Reason / Remark (เหตุผลในการขออนุมัติ)
+                        </label>
+                        <textarea id="modal-user-remark" name="REMARK" rows="2" maxlength="500"
+                            placeholder="ระบุเหตุผลหรือรายละเอียดเพิ่มเติมสำหรับผู้อนุมัติ (Approver)..."
+                            class="textarea textarea-sm w-full bg-base-200 border border-base-300 text-sm focus:border-accent focus:outline-none"></textarea>
+                    </fieldset>
                 </div>
             </div>
 
             <div class="bg-base-200 border-l-4 border-warning p-space-md flex items-start gap-space-sm text-sm text-secondary">
-                <span class="material-symbols-outlined text-warning text-[18px] shrink-0">pending_actions</span>
+                <span class="material-symbols-outlined text-warning text-[18px] shrink-0">approval</span>
                 <p class="leading-relaxed">
-                    New user accounts are automatically created with status <strong class="font-mono text-primary">PENDING</strong>
-                    and will become active upon completion of the approval process.
+                    ทุกการเพิ่ม แก้ไข หรือระงับบัญชีจะถูกสร้างเป็นเอกสารขออนุมัติ (<strong class="font-mono text-primary">PUR-VUSR</strong>)
+                    เพื่อส่งให้ผู้อนุมัติ (Approver) อนุมัติก่อน แล้วจึงซิงก์ข้อมูลกลับไปที่ตาราง <strong class="font-mono text-primary">SCM.USERS</strong> อัตโนมัติ
                 </p>
             </div>
         </div>
@@ -133,8 +142,8 @@
                 <button class="btn btn-sm btn-outline border-primary bg-white text-primary js-close-user-modal"
                     type="button">Cancel</button>
                 <button id="modal-user-submit" class="btn btn-sm btn-primary font-bold gap-1.5" type="submit">
-                    <span class="material-symbols-outlined text-[18px]">save</span>
-                    <span>Save User Account</span>
+                    <span class="material-symbols-outlined text-[18px]">send</span>
+                    <span>Submit for Approval</span>
                 </button>
             </div>
         </div>

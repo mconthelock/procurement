@@ -18,6 +18,11 @@ import {
 	timeOutLayout,
 } from "@amec/webasset/sidebar";
 import { root } from "@amec/webasset/utils";
+import {
+	clearPermissions,
+	loadUserPermissions,
+	applyPagePolicy,
+} from "./service/permission.js";
 
 const SIDEBAR_CACHE_KEY = "amec_sidebar_html";
 const SIDEBAR_CACHE_META_KEY = "amec_sidebar_meta";
@@ -173,6 +178,7 @@ const initFromCache = async (opt) => {
 		.on("click.webformAuth", "#delete-cookie", async function (e) {
 			e.preventDefault();
 			clearSidebarSnapshot();
+			clearPermissions();
 			await clearAuth(indexedDBID);
 		});
 
@@ -181,6 +187,7 @@ const initFromCache = async (opt) => {
 		.on("click.webformAuth", ".logout", async function (e) {
 			e.preventDefault();
 			clearSidebarSnapshot();
+			clearPermissions();
 			await clearAuth(indexedDBID);
 			localStorage.removeItem("amecUserLogin");
 		});
@@ -200,6 +207,16 @@ const initFromCache = async (opt) => {
 			}
 		}, 1000 * 5);
 	}
+
+	$(document)
+		.off("draw.dt.appPerm")
+		.on("draw.dt.appPerm", () => applyPagePolicy());
+
+	await loadUserPermissions({
+		program: appid,
+		groupId: group.GROUP_ID,
+		userId: empno,
+	});
 
 	return true;
 };
@@ -225,6 +242,19 @@ export const initApp = async (opt = {}) => {
 						id: program,
 						lang: mergedOpt.lang || "en",
 					});
+					const [appid, empno] = program.split("-");
+					const cachedGroup = program
+						? await getGroup(program)
+						: null;
+					$(document)
+						.off("draw.dt.appPerm")
+						.on("draw.dt.appPerm", () => applyPagePolicy());
+					await loadUserPermissions({
+						program: appid,
+						groupId: cachedGroup?.data?.GROUP_ID,
+						userId: empno,
+						force: true,
+					});
 				}
 				return res;
 			}
@@ -239,8 +269,37 @@ export const initApp = async (opt = {}) => {
 	return window.__APP_INIT_PROMISE__;
 };
 
+function styleTablePagination(tableEl) {
+	const pagination = $(tableEl).closest(".dt-container").find(".dt-paging");
+	const nav = pagination.find("nav");
+	nav.addClass("join");
+	nav.find(".dt-paging-button").each(function () {
+		const btn = $(this);
+		const isCurrent = btn.hasClass("current");
+		const isDisabled = btn.hasClass("disabled");
+
+		btn.removeClass(
+			"btn-primary btn-outline border-base-300 btn-disabled",
+		).addClass("join-item btn btn-xs");
+
+		if (isCurrent) {
+			btn.addClass("btn-primary");
+		} else {
+			btn.addClass("btn-outline border-base-300");
+		}
+
+		if (isDisabled && !isCurrent) {
+			btn.addClass("btn-disabled");
+		}
+	});
+
+	nav.find(".ellipsis").addClass(
+		"join-item btn btn-xs btn-outline border-base-300 btn-disabled",
+	);
+}
+
 export const tableOpt = {
-	dom: `<"flex items-center mb-3"<"table-search flex flex-1 gap-5"f><"flex items-center table-option"l>><"bg-white border border-slate-300 rounded-2xl overflow-hidden"t><"dt-footer-bar px-space-md py-3 bg-base-100 border-t border-base-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-mute"<"table-info"i><"table-page"p>>`,
+	dom: `<"overflow-x-auto"t><"dt-footer-bar px-space-md py-3 bg-base-100 border-t border-base-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-mute"<"table-info"i><"table-page"p>>`,
 	order: [[0, "asc"]],
 	pageLength: 25,
 	responsive: false,
@@ -264,42 +323,16 @@ export const tableOpt = {
 		infoFiltered: "(filtered from _MAX_ total)",
 	},
 	drawCallback: function (settings) {
-		const api = this.api();
-		const pagination = $(this).closest(".dt-container").find(".dt-paging");
-		// if (api.page.info().pages <= 1) {
-		// 	pagination.addClass("hidden");
-		// } else {
-		// 	pagination.removeClass("hidden");
-		// }
-
-		const nav = pagination.find("nav");
-		nav.addClass("join");
-		nav.find(".dt-paging-button").each(function () {
-			const btn = $(this);
-			const isCurrent = btn.hasClass("current");
-			const isDisabled = btn.hasClass("disabled");
-
-			btn.removeClass(
-				"btn-primary btn-outline border-base-300 btn-disabled",
-			).addClass("join-item btn btn-xs");
-
-			if (isCurrent) {
-				btn.addClass("btn-primary");
-			} else {
-				btn.addClass("btn-outline border-base-300");
-			}
-
-			if (isDisabled && !isCurrent) {
-				btn.addClass("btn-disabled");
-			}
-		});
-
-		nav.find(".ellipsis").addClass(
-			"join-item btn btn-xs btn-outline border-base-300 btn-disabled",
-		);
+		styleTablePagination(this);
 	},
 	initComplete: function (settings, json) {
 		$(this).closest(".tableArea").find(".table-loader").addClass("hidden");
+		styleTablePagination(this);
+		$(this)
+			.off("column-sizing.dt.amecPaging")
+			.on("column-sizing.dt.amecPaging", () =>
+				styleTablePagination(this),
+			);
 		const container = $(this.api().table().container());
 		return { container };
 	},

@@ -1,5 +1,5 @@
-<!-- Section 2: Summary KPI Ribbon (4-Tile Architectural Grid) -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Section 2: Summary KPI Ribbon (Auto-fit Grid: expands cleanly when cards are hidden by permission) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr gap-space-md">
     <!-- KPI 1: Total Registered Vendors -->
     <div class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-primary">
         <div>
@@ -65,7 +65,7 @@
     </div>
 
     <!-- KPI 4: Data Completeness / Tax & Category -->
-    <div class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-warning">
+    <div class="vendor-accounting-only card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-warning">
         <div>
             <div class="flex items-center justify-between text-mute text-xs">
                 <span class="uppercase tracking-wider font-bold">Master Completeness</span>

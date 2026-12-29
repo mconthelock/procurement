@@ -120,7 +120,7 @@ async function handleSaveDraft() {
 	if (!state.editable || !state.plan) return;
 	const $btn = $("#pe-save-btn").prop("disabled", true);
 	try {
-		await savePlanDraft(state.plan.id, { lines: state.plan.lines });
+		await savePlanDraft(state.plan, { lines: state.plan.lines });
 		setDirty(false);
 		showMessage("Draft saved successfully.", "success");
 	} catch (err) {
@@ -132,10 +132,8 @@ async function handleSaveDraft() {
 
 function bindEvents() {
 	bindImportModalEvents({
-		onApply: (lines) => {
-			state.plan.lines = lines;
-			setDirty(true);
-			renderGrid();
+		onApply: async () => {
+			await loadPlan();
 		},
 	});
 	bindSubmitModalEvents();

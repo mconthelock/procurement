@@ -18,18 +18,19 @@
                 <tr class="bg-primary text-white text-xs uppercase tracking-wider">
                     <th class="w-12 font-mono">#</th>
                     <th class="min-w-72">Product (SKU / Name)</th>
-                    <th class="w-28 font-mono">UOM</th>
+                    <th class="w-36 font-mono">Vendor Code</th>
+                    <th class="w-24 font-mono">UOM</th>
                     <th class="w-36 font-mono text-right">Unit Price (4 dec)</th>
                     <th class="w-32">Currency</th>
-                    <th class="w-28 font-mono text-right">Min Qty</th>
-                    <th class="w-28 font-mono text-right">Lead Time (d)</th>
-                    <th class="w-48">Remarks</th>
+                    <th class="w-24 font-mono text-right">Min Qty</th>
+                    <th class="w-24 font-mono text-right">Lead Time (d)</th>
+                    <th class="w-44">Remarks</th>
                     <th class="w-20 text-center">Remove</th>
                 </tr>
             </thead>
             <tbody id="qt-items-tbody" class="divide-y divide-base-200 text-sm">
                 <tr id="qt-items-empty-row">
-                    <td colspan="9" class="text-center py-6 text-mute">
+                    <td colspan="10" class="text-center py-6 text-mute">
                         No line items yet. Click <strong>Add Product Row</strong> to add quoted products.
                     </td>
                 </tr>

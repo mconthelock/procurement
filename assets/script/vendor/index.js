@@ -54,6 +54,7 @@ $(document).on("click", "#export-vendor", async function () {
 $(document).ready(async () => {
 	try {
 		await showLoader();
+		if (window.appReady) await window.appReady;
 		await reloadTable();
 	} catch (error) {
 		console.error(error);

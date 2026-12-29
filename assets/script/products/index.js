@@ -19,10 +19,13 @@ import {
 	initVendorFilterSelect2,
 } from "./shared.js";
 import { initSelect2, syncSelect2Value } from "../select2.js";
+import { getCurrentUserOrgCodes } from "../categories/shared.js";
+import { scopeOf, applyPagePolicy } from "../service/permission.js";
 import { productsTable } from "./table.js";
 
 const state = {
 	flatCategories: [],
+	ownerCodes: null,
 };
 
 function collectFilters() {
@@ -38,12 +41,15 @@ function collectFilters() {
 	if (productType) filters.PRODUCT_TYPE = productType;
 	if (status) filters.STATUS = status;
 	if (vendorCode) filters.DEFAULT_VENDOR_CODE = vendorCode;
+	if (Array.isArray(state.ownerCodes) && state.ownerCodes.length > 0) {
+		filters.OWNER_CODES = state.ownerCodes;
+	}
 	return filters;
 }
 
 async function loadSummary() {
 	try {
-		const summary = await getProductsSummary();
+		const summary = await getProductsSummary(state.ownerCodes);
 		$("#kpi-total-active").text(
 			Number(summary?.byStatus?.ACTIVE ?? 0).toLocaleString(),
 		);
@@ -159,10 +165,16 @@ function bindEvents() {
 }
 
 $(async () => {
+	await window.appReady;
+	state.ownerCodes =
+		scopeOf("product:read") === "ALL"
+			? null
+			: await getCurrentUserOrgCodes();
+
 	showLoader({ show: true });
 	try {
 		const [tree] = await Promise.all([
-			getCategoryTree().catch(() => []),
+			getCategoryTree(state.ownerCodes).catch(() => []),
 			loadSummary(),
 		]);
 		state.flatCategories = flattenCategoryTree(Array.isArray(tree) ? tree : []);
@@ -203,6 +215,7 @@ $(async () => {
 
 		bindEvents();
 		await productsTable.create();
+		applyPagePolicy();
 	} catch (error) {
 		showErrorMessage(
 			extractApiError(error, "Failed to initialize Product Catalog"),

@@ -3,6 +3,7 @@ import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import { setDatePicker } from "@amec/webasset/flatpickr";
 import { dragDropInit, handleFiles, getDropFiles } from "@amec/webasset/dragdrop";
+import { currentUser } from "@amec/webasset/api/amec";
 import { showLoader } from "@amec/webasset/preloader";
 import {
 	showMessage,
@@ -25,12 +26,15 @@ import {
 } from "./shared.js";
 import { itemsGrid } from "./items-grid.js";
 import { approvalController } from "./approval.js";
+import { can, scopeOf, applyPagePolicy } from "../service/permission.js";
 
 const state = {
 	quotationId: null,
 	quotation: null,
 	products: [],
 	isScanning: false,
+	currentUserEmpno: "",
+	currentUserDept: "",
 };
 
 const OCR_FIELD_NAME = "qt-ocr-file";
@@ -233,14 +237,24 @@ function renderStatusHeader(qt) {
 		$("#qt-approval-meta").text("Not yet approved");
 	}
 
-	const locked = Boolean(qt?.ID && status !== "DRAFT");
+	const canWrite = can("quotation:write");
+	const locked = !canWrite || Boolean(qt?.ID && status !== "DRAFT");
 	setFormLocked(locked);
-	approvalController.updateActionBar(status, qt?.ID || null);
+	approvalController.updateActionBar(status, qt?.ID || null, {
+		createdBy: qt?.CREATED_BY || "",
+		currentUserEmpno: state.currentUserEmpno,
+	});
 }
 
 async function loadPageData() {
 	showLoader({ show: true });
 	try {
+		if (!state.quotationId && !can("quotation:write")) {
+			showErrorMessage("คุณไม่มีสิทธิ์สร้างใบเสนอราคา");
+			window.location.href = `${getAppEnv()}/Quotations`;
+			return;
+		}
+
 		const products = await getProducts().catch(() => []);
 		state.products = Array.isArray(products) ? products : [];
 		itemsGrid.setProducts(state.products);
@@ -251,6 +265,16 @@ async function loadPageData() {
 
 		if (state.quotationId) {
 			const qt = await getQuotationById(state.quotationId);
+			if (
+				scopeOf("quotation:read") !== "ALL" &&
+				qt?.DEPT_CODE &&
+				state.currentUserDept &&
+				String(qt.DEPT_CODE).trim() !== state.currentUserDept
+			) {
+				showErrorMessage("คุณไม่มีสิทธิ์เข้าดูใบเสนอราคาของแผนกอื่น");
+				window.location.href = `${getAppEnv()}/Quotations`;
+				return;
+			}
 			state.quotation = qt;
 
 			$("#qt-no").val(qt.QUOTATION_NO || "");
@@ -292,6 +316,7 @@ async function loadPageData() {
 			renderStatusHeader({ STATUS: "DRAFT" });
 			updatePdfPreviewState();
 		}
+		applyPagePolicy();
 	} catch (error) {
 		showErrorMessage(extractApiError(error, "Failed to load quotation"));
 	} finally {
@@ -300,6 +325,10 @@ async function loadPageData() {
 }
 
 async function handleSaveDraft() {
+	if (!can("quotation:write")) {
+		showErrorMessage("คุณไม่มีสิทธิ์บันทึกหรือแก้ไขใบเสนอราคา");
+		return;
+	}
 	formRemoveError("#form-quotation-header");
 	if (!requiredForm($("#form-quotation-header"))) return;
 
@@ -325,6 +354,12 @@ async function handleSaveDraft() {
 		VALID_TO: validTo,
 		DOCUMENT_URL: ($("#qt-document-url").val() || "").trim() || null,
 		REMARKS: ($("#qt-remarks").val() || "").trim() || null,
+		...(!state.quotationId
+			? {
+					CREATED_BY: state.currentUserEmpno || null,
+					DEPT_CODE: state.currentUserDept || null,
+				}
+			: {}),
 		...(items.length > 0 ? { items } : {}),
 	};
 
@@ -411,6 +446,18 @@ function bindEvents() {
 }
 
 $(async () => {
+	await window.appReady;
+	try {
+		const user = await currentUser();
+		state.currentUserEmpno = String(
+			user?.empno || user?.info?.SEMPNO || "",
+		).trim();
+		state.currentUserDept = String(user?.info?.SDEPCODE || "").trim();
+	} catch {
+		state.currentUserEmpno = "";
+		state.currentUserDept = "";
+	}
+
 	const rawId = ($("#quotation-id").val() || "").trim();
 	state.quotationId = rawId ? Number(rawId) : null;
 

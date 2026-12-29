@@ -49,9 +49,9 @@
         </button>
     </div>
 
-    <!-- Advanced Filter Form Controls -->
-    <div class="p-space-md bg-base-100 grid grid-cols-1 md:grid-cols-12 gap-space-sm items-center">
-        <div class="md:col-span-4">
+    <!-- Advanced Filter Form Controls (Flex layout: Search auto-expands when permission-gated filters are hidden) -->
+    <div class="p-space-md bg-base-100 flex flex-col md:flex-row items-stretch md:items-center gap-space-sm">
+        <div class="flex-1 min-w-0">
             <label
                 class="input input-sm border border-base-300 bg-base-100 flex items-center gap-2 focus-within:border-accent h-9.5 w-full">
                 <span class="material-symbols-outlined text-[18px] text-mute shrink-0">search</span>
@@ -60,7 +60,7 @@
                     class="grow text-sm text-primary placeholder:text-mute outline-none border-none focus:outline-none" />
             </label>
         </div>
-        <div class="md:col-span-3">
+        <div class="w-full md:w-64 shrink-0">
             <select id="vendorGroupFilter"
                 class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-sm focus:border-accent focus:outline-none">
                 <option value="">All Vendor Groups (1–8)</option>
@@ -74,20 +74,20 @@
                 <option value="8">8 — Sub-Contractor</option>
             </select>
         </div>
-        <div class="md:col-span-2">
+        <div class="w-full md:w-44 shrink-0">
             <select id="vendorCountryFilter"
                 class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-sm focus:border-accent focus:outline-none">
                 <option value="">All Countries</option>
             </select>
         </div>
-        <div class="md:col-span-2">
+        <div class="vendor-accounting-only w-full md:w-44 shrink-0">
             <select id="vendorCurrencyFilter"
                 class="select select-sm w-full h-9.5 bg-base-100 border border-base-300 text-sm font-mono focus:border-accent focus:outline-none">
                 <option value="">All Currencies</option>
             </select>
         </div>
-        <div class="md:col-span-1">
-            <button id="vendorFilterReset" class="btn btn-sm btn-primary w-full h-9.5 flex items-center justify-center"
+        <div class="shrink-0">
+            <button id="vendorFilterReset" class="btn btn-sm btn-primary w-full md:w-10 h-9.5 flex items-center justify-center"
                 title="Reset Filters" type="button">
                 <span class="material-symbols-outlined text-[18px]">restart_alt</span>
             </button>

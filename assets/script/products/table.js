@@ -1,8 +1,7 @@
-import $ from "jquery";
-import "@amec/webasset/css/dataTable.min.css";
 import { createTable, destroyTable } from "@amec/webasset/dataTable";
 import { showErrorMessage } from "@amec/webasset/utils";
 import { escapeHtml, tableOpt } from "../utils.js";
+import { can } from "../service/permission.js";
 import { getProductsServerSide } from "./data.js";
 import {
 	extractApiError,
@@ -62,7 +61,6 @@ export const productsTable = {
 			paging: true,
 			pageLength: 25,
 			order: [[0, "asc"]],
-			dom: '<"overflow-x-auto"t><"dt-footer-bar px-space-md py-3 bg-base-100 border-t border-base-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-mute"<"table-info"i><"table-page"p>>',
 			ajax: async function (dtParams, callback) {
 				try {
 					const filters =
@@ -74,7 +72,9 @@ export const productsTable = {
 						? SORT_COL_MAP[orderInfo.column] || "ID"
 						: "ID";
 					const sortDir =
-						orderInfo?.dir?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+						orderInfo?.dir?.toUpperCase() === "ASC"
+							? "ASC"
+							: "DESC";
 
 					const payload = {
 						draw: dtParams.draw,
@@ -172,18 +172,26 @@ export const productsTable = {
 					data: null,
 					orderable: false,
 					className: "text-right",
-					render: (_val, _type, row) => `
-						<div class="flex items-center justify-end gap-1">
-							<a href="${escapeHtml(appEnv)}/Products/detail/${encodeURIComponent(row.ID)}"
-							   class="btn btn-sm btn-outline border-primary" title="View / Edit Detail">
-								<span class="material-symbols-outlined text-[16px]">edit</span>
-							</a>
-							<button type="button" class="btn-prod-delete btn btn-sm btn-outline btn-error"
-									data-id="${row.ID}" data-sku="${escapeHtml(row.SKU)}" title="Soft Delete">
-								<span class="material-symbols-outlined text-[16px]">delete</span>
-							</button>
-						</div>
-					`,
+					render: (_val, _type, row) => {
+						const canWrite = can("product:write");
+						const deleteBtn = canWrite
+							? `
+								<button type="button" class="btn-prod-delete product-write-only btn btn-sm btn-outline btn-error"
+										data-id="${row.ID}" data-sku="${escapeHtml(row.SKU)}" title="Soft Delete">
+									<span class="material-symbols-outlined text-[16px]">delete</span>
+								</button>
+							`
+							: "";
+						return `
+							<div class="flex items-center justify-end gap-1">
+								<a href="${escapeHtml(appEnv)}/Products/detail/${encodeURIComponent(row.ID)}"
+								   class="btn btn-sm btn-outline border-primary" title="${canWrite ? "View / Edit Detail" : "View Detail"}">
+									<span class="material-symbols-outlined text-[16px]">${canWrite ? "edit" : "visibility"}</span>
+								</a>
+								${deleteBtn}
+							</div>
+						`;
+					},
 				},
 			],
 		};

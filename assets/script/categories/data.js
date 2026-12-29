@@ -37,6 +37,10 @@ export function flattenCategoryTree(nodes = [], parentName = "") {
 			CATEGORY_NAME: node.CATEGORY_NAME,
 			PARENT_ID: node.PARENT_ID ?? null,
 			PARENT_NAME: parentName || "-",
+			OWNERS: Array.isArray(node.OWNERS) ? node.OWNERS : null,
+			EFFECTIVE_OWNERS: Array.isArray(node.EFFECTIVE_OWNERS)
+				? node.EFFECTIVE_OWNERS
+				: ["ALL"],
 			PATH: node.PATH || node.CATEGORY_NAME,
 			DEPTH: Number(node.DEPTH ?? 0),
 			CHILDREN_COUNT: children.length,

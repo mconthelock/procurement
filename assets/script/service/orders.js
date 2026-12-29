@@ -1,8 +1,10 @@
 import { fetchUtils } from "@amec/webasset/api/fetch-utils";
 
+const ORDERS_BASE = () => `${process.env.APP_API}/pursys/orders`;
+
 export async function getPurchaseOrders(data = {}) {
 	return fetchUtils({
-		url: `${process.env.APP_API}/pursys/orders/search/`,
+		url: `${ORDERS_BASE()}/search`,
 		method: "POST",
 		data,
 	});
@@ -10,31 +12,52 @@ export async function getPurchaseOrders(data = {}) {
 
 export async function searchPurchaseOrderReport(data = {}) {
 	return fetchUtils({
-		url: `${process.env.APP_API}/pursys/orders/report/`,
+		url: `${ORDERS_BASE()}/report`,
 		method: "POST",
 		data,
 	});
 }
 
-export async function getPurchaseOrderDetail(poNo) {
+export async function getPurchaseOrderKpis() {
 	return fetchUtils({
-		url: `${process.env.APP_API}/pursys/orders/${encodeURIComponent(poNo)}`,
+		url: `${ORDERS_BASE()}/kpis`,
 		method: "GET",
 	});
 }
 
-export async function acknowledgePurchaseOrder(poNo, data = {}) {
+export async function getPurchaseOrderDetail(idOrPoNo) {
 	return fetchUtils({
-		url: `${process.env.APP_API}/pursys/orders/${encodeURIComponent(poNo)}/acknowledge`,
+		url: `${ORDERS_BASE()}/${encodeURIComponent(idOrPoNo)}`,
+		method: "GET",
+	});
+}
+
+export async function getPurchaseOrderAuditLogs(idOrPoNo) {
+	return fetchUtils({
+		url: `${ORDERS_BASE()}/${encodeURIComponent(idOrPoNo)}/audit-logs`,
+		method: "GET",
+	});
+}
+
+export async function getPurchaseOrderEdi(idOrPoNo) {
+	return fetchUtils({
+		url: `${ORDERS_BASE()}/${encodeURIComponent(idOrPoNo)}/export/edi`,
+		method: "GET",
+	});
+}
+
+export async function revisePurchaseOrder(id, data = {}) {
+	return fetchUtils({
+		url: `${ORDERS_BASE()}/${encodeURIComponent(id)}/revise`,
 		method: "POST",
 		data,
 	});
 }
 
-export async function bulkAcknowledgePurchaseOrders(data = {}) {
-	return fetchUtils({
-		url: `${process.env.APP_API}/pursys/orders/bulk-acknowledge`,
-		method: "POST",
-		data,
-	});
+export function getPurchaseOrderPdfUrl(idOrPoNo) {
+	return `${ORDERS_BASE()}/${encodeURIComponent(idOrPoNo)}/export/pdf`;
+}
+
+export function getPurchaseOrderAuditCsvUrl(idOrPoNo) {
+	return `${ORDERS_BASE()}/${encodeURIComponent(idOrPoNo)}/audit-logs/export`;
 }

@@ -209,6 +209,8 @@ export const itemsGrid = {
 
 		const aiMatchHtml = this.renderAiMatchHtml(item);
 		const rowTint = this.getRowHighlightClass(item);
+		const defaultVendorCode =
+			item.VENDOR_CODE || ($("#qt-vendor-code").val() || "").trim();
 
 		const rowHtml = `
 			<tr class="qt-item-row hover:bg-base-200/50 ${rowTint}"
@@ -220,6 +222,10 @@ export const itemsGrid = {
 						${prodOptions}
 					</select>
 					${aiMatchHtml}
+				</td>
+				<td>
+					<input type="text" class="qt-item-vendor-code input input-sm input-bordered w-full font-mono text-sm bg-base-100"
+						   value="${escapeHtml(defaultVendorCode)}" maxlength="50" placeholder="Header vendor" />
 				</td>
 				<td>
 					<input type="text" class="qt-item-uom input input-sm input-bordered w-full font-mono text-sm bg-base-100"
@@ -286,6 +292,8 @@ export const itemsGrid = {
 			const rowNum = idx + 1;
 			const $tr = $(this);
 			const productId = Number($tr.find(".qt-item-product").val());
+			const vendorCode =
+				($tr.find(".qt-item-vendor-code").val() || "").trim() || null;
 			const unitCode = ($tr.find(".qt-item-uom").val() || "").trim();
 			const unitPrice = Number($tr.find(".qt-item-price").val());
 			const currencyCode = ($tr.find(".qt-item-currency").val() || "Bt.").trim();
@@ -308,6 +316,7 @@ export const itemsGrid = {
 
 			items.push({
 				PRODUCT_ID: productId,
+				...(vendorCode ? { VENDOR_CODE: vendorCode } : {}),
 				UNIT_CODE: unitCode,
 				UNIT_PRICE: Number(unitPrice.toFixed(4)),
 				CURRENCY_CODE: currencyCode,

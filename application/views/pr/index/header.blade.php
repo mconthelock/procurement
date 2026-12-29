@@ -18,7 +18,7 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-space-sm shrink-0">
-        <a href="{{ $_ENV['APP_ENV'] }}/PurchaseReq/purchaser_map" class="btn btn-sm btn-outline border-base-300 gap-1.5">
+        <a href="{{ $_ENV['APP_ENV'] }}/PurchaseReq/purchaser_map" class="btn btn-sm btn-outline border-base-300 gap-1.5 pr-purchaser-map-only">
             <span class="material-symbols-outlined text-[18px]">assignment_ind</span>
             <span>Purchaser Map</span>
         </a>
@@ -26,7 +26,7 @@
             <span class="material-symbols-outlined text-[18px]">refresh</span>
             <span>Refresh</span>
         </button>
-        <a href="{{ $_ENV['APP_ENV'] }}/PurchaseReq/create" class="btn btn-sm btn-primary gap-1.5">
+        <a href="{{ $_ENV['APP_ENV'] }}/PurchaseReq/create" class="btn btn-sm btn-primary gap-1.5 pr-write-only">
             <span class="material-symbols-outlined text-[18px]">add</span>
             <span>New PR from Quotation</span>
         </a>

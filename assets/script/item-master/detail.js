@@ -8,6 +8,7 @@ import {
 	getItemMasterServerSide,
 	saveItemOrigin,
 } from "../service/index.js";
+import { applyPagePolicy, can } from "../service/permission.js";
 import {
 	SAMPLE_IIM_ITEMS,
 	ORIGIN_TYPE_MAP,
@@ -19,6 +20,8 @@ import {
 	textOrDash,
 	normalizeFlagBadge,
 	normalizeIimRecord,
+	parseOriginType,
+	parseOriginCountryPayload,
 } from "./shared.js";
 
 let currentItem = null;
@@ -436,6 +439,10 @@ function switchTab(tabId) {
 
 async function openOriginEditor() {
 	if (!currentItem) return;
+	if (!can("item_master:write")) {
+		showMessage("You do not have permission to edit Country of Origin.", "warning");
+		return;
+	}
 	switchTab("tab-procurement");
 	const mode = String(currentItem.COUNTRY_MODE ?? 0);
 	$(`input[name="origin-mode"][value="${mode}"]`).prop("checked", true);
@@ -544,11 +551,19 @@ function bindEvents() {
 
 	$(document).on(
 		"click",
-		"#detail-btn-edit-origin, #side-btn-jump-origin, #btn-edit-origin-inline",
+		"#detail-btn-edit-origin, #btn-edit-origin-inline",
 		function () {
 			openOriginEditor();
 		},
 	);
+
+	$(document).on("click", "#side-btn-jump-origin", function () {
+		if (can("item_master:write")) {
+			openOriginEditor();
+		} else {
+			switchTab("tab-procurement");
+		}
+	});
 
 	$(document).on("click", "#btn-cancel-origin-inline", function () {
 		closeOriginEditor();
@@ -557,17 +572,33 @@ function bindEvents() {
 	$(document).on("submit", "#origin-edit-form", async function (e) {
 		e.preventDefault();
 		if (!currentItem) return;
+		if (!can("item_master:write")) {
+			showMessage("You do not have permission to edit Country of Origin.", "warning");
+			return;
+		}
 
-		const country = ($("#origin-edit-country").val() || "").trim().toUpperCase();
-		const originType = Number($("#origin-edit-type").val() || 0);
 		const countryMode = Number(
 			$('input[name="origin-mode"]:checked').val() || 0,
 		);
+		const rawCountry = ($("#origin-edit-country").val() || "").trim();
+		const parsedCountry = parseOriginCountryPayload(rawCountry, countryMode);
+		const originType = parseOriginType($("#origin-edit-type").val());
 		const mfgName = ($("#origin-edit-mfg-name").val() || "").trim();
 		const mfgAddress = ($("#origin-edit-mfg-addr").val() || "").trim();
 
-		if (!country) {
+		if (!parsedCountry.valid) {
 			showMessage("Please specify Country of Origin.", "warning");
+			return;
+		}
+		if (countryMode === 0 && /[/,]/.test(rawCountry)) {
+			showMessage(
+				"Multiple countries detected. Please switch Country Mode to Group / Multiple.",
+				"warning",
+			);
+			return;
+		}
+		if (!originType) {
+			showMessage("Please select Origin Type.", "warning");
 			return;
 		}
 
@@ -575,8 +606,8 @@ function bindEvents() {
 			showLoader();
 			const payload = {
 				BULKCODE: currentItem.IPROD,
-				COUNTRY: country,
-				COUNTRY_MODE: countryMode,
+				COUNTRY: parsedCountry.country,
+				COUNTRY_MODE: parsedCountry.mode,
 				ORIGIN_TYPE: originType,
 				MFG_NAME: mfgName,
 				MFG_ADDRESS: mfgAddress,
@@ -598,8 +629,8 @@ function bindEvents() {
 
 			currentItem = {
 				...currentItem,
-				COUNTRY: country,
-				COUNTRY_MODE: countryMode,
+				COUNTRY: parsedCountry.display,
+				COUNTRY_MODE: parsedCountry.mode,
 				ORIGIN_TYPE: originType,
 				MFG_NAME: mfgName,
 				MFG_ADDRESS: mfgAddress,
@@ -640,6 +671,7 @@ $(async function () {
 	try {
 		await window.appReady;
 		bindEvents();
+		applyPagePolicy();
 		await loadItemDetail();
 	} catch (error) {
 		console.error("ItemMaster Detail Initialization Error:", error);

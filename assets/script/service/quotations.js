@@ -43,9 +43,12 @@ export async function saveQuotation(payload = {}, id = null) {
 	return id ? updateQuotation(id, payload) : createQuotation(payload);
 }
 
-export async function deleteQuotation(id) {
+export async function deleteQuotation(id, requestedBy = "") {
+	const qs = requestedBy
+		? `?requestedBy=${encodeURIComponent(String(requestedBy).trim())}`
+		: "";
 	return fetchUtils({
-		url: `${BASE_URL}/${encodeURIComponent(id)}`,
+		url: `${BASE_URL}/${encodeURIComponent(id)}${qs}`,
 		method: "DELETE",
 	});
 }

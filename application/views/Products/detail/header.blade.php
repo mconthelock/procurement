@@ -31,7 +31,7 @@
                 <span>Manage Quotations</span>
             </a>
         @endif
-        <button type="button" id="btn-save-product" class="btn btn-sm btn-primary gap-1.5">
+        <button type="button" id="btn-save-product" class="btn btn-sm btn-primary gap-1.5 product-write-only">
             <span class="material-symbols-outlined text-[18px]">save</span>
             <span>{{ ($mode ?? 'edit') === 'create' ? 'Create Product' : 'Save Product' }}</span>
         </button>

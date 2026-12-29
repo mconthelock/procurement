@@ -9,6 +9,7 @@ const TABLE_ID = "attributes-table";
 export const attributesTable = {
 	instance: null,
 	rows: [],
+	canEdit: true,
 	onEdit: null,
 	onDelete: null,
 	onOverride: null,
@@ -18,6 +19,10 @@ export const attributesTable = {
 		this.onDelete = onDelete;
 		this.onOverride = onOverride;
 		this.bindEvents();
+	},
+
+	setCanEdit(canEdit) {
+		this.canEdit = Boolean(canEdit);
 	},
 
 	async render(rows = []) {
@@ -105,6 +110,9 @@ export const attributesTable = {
 					orderable: false,
 					className: "text-right",
 					render: (_val, _type, row) => {
+						if (!this.canEdit) {
+							return `<span class="text-xs text-mute font-mono">Read-Only</span>`;
+						}
 						if (row.IS_INHERITED) {
 							return `
 								<div class="flex items-center justify-end gap-1">

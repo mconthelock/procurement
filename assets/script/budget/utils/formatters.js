@@ -75,9 +75,9 @@ export const pendingTag = () => `<span class="badge badge-sm badge-warning badge
 /** 5-field IEBGP composite key → "27/000101/26/2026/0003" */
 export const formKeyText = (k) => (k ? [k.nno, k.vorgno, k.cyear, k.cyear2, String(k.runno).padStart(4, "0")].join("/") : "—");
 
-/** 5-field IEBGP composite key → `/budget/forms/:nno/:vorgno/:cyear/:cyear2/:runno` */
+/** 5-field IEBGP composite key → `/budget/form_view/:nno/:vorgno/:cyear/:cyear2/:runno` */
 export const formKeyPath = (k) =>
-	k ? ["forms", k.nno, k.vorgno, k.cyear, k.cyear2, k.runno].map(encodeURIComponent).join("/") : "";
+	k ? ["form_view", k.nno, k.vorgno, k.cyear, k.cyear2, k.runno].map(encodeURIComponent).join("/") : "";
 
 export const formatDateTime = (iso) => {
 	if (!iso) return "—";

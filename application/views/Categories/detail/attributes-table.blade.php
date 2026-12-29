@@ -11,7 +11,7 @@
                 <input type="checkbox" id="toggle-show-inherited" class="checkbox checkbox-sm checkbox-primary" checked />
                 <span class="text-sm text-primary font-medium">Include Inherited Parent Attributes</span>
             </label>
-            <button type="button" id="btn-open-create-attribute" class="btn btn-sm btn-primary gap-1.5">
+            <button type="button" id="btn-open-create-attribute" class="btn btn-sm btn-primary gap-1.5 category-write-any">
                 <span class="material-symbols-outlined text-[18px]">add</span>
                 <span>Add Attribute</span>
             </button>

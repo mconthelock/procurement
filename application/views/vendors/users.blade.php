@@ -17,6 +17,9 @@
         {{-- Section 4: Enterprise Vendor Users Data Table --}}
         @include('vendors/users/table')
 
+        {{-- Section 4B: Approval Requests Tracker (PUR-VUSR) --}}
+        @include('vendors/users/requests')
+
         {{-- Section 5: Corporate Operational Directives Banner --}}
         @include('vendors/users/directives')
     </main>

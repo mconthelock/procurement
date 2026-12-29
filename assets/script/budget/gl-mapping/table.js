@@ -25,7 +25,11 @@ function deptName(deptId) {
 
 function buildGlOptionsHtml(selectedCode) {
 	const blank = `<option value="">— Unmapped —</option>`;
-	const opts = currentGlAccounts
+	const hasSelected = selectedCode && currentGlAccounts.some((g) => g.code === selectedCode);
+	const list = hasSelected || !selectedCode
+		? currentGlAccounts
+		: [{ code: selectedCode, name: selectedCode }, ...currentGlAccounts];
+	const opts = list
 		.map((g) => {
 			const sel = g.code === selectedCode ? " selected" : "";
 			return `<option value="${escapeHtml(g.code)}"${sel}>${escapeHtml(g.code)} — ${escapeHtml(g.name)}</option>`;
@@ -42,8 +46,9 @@ function initInlineSelects() {
 		}
 		$el.select2({
 			width: "100%",
-			placeholder: "Select GL Account...",
+			placeholder: "Select or enter GL Account...",
 			allowClear: true,
+			tags: true,
 		});
 	});
 }

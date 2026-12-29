@@ -2,14 +2,21 @@ import { fetchUtils } from "@amec/webasset/api/fetch-utils";
 
 const BASE_URL = `${process.env.APP_API}/pursys/categories`;
 
-export async function getCategories(id = "") {
-	const url = id ? `${BASE_URL}/${encodeURIComponent(id)}` : BASE_URL;
+function buildOwnerQuery(ownerCodes) {
+	if (!Array.isArray(ownerCodes) || ownerCodes.length === 0) return "";
+	return `?ownerCodes=${encodeURIComponent(ownerCodes.join(","))}`;
+}
+
+export async function getCategories(id = "", ownerCodes = null) {
+	const url = id
+		? `${BASE_URL}/${encodeURIComponent(id)}`
+		: `${BASE_URL}${buildOwnerQuery(ownerCodes)}`;
 	return fetchUtils({ url, method: "GET" });
 }
 
-export async function getCategoryTree() {
+export async function getCategoryTree(ownerCodes = null) {
 	return fetchUtils({
-		url: `${BASE_URL}/tree`,
+		url: `${BASE_URL}/tree${buildOwnerQuery(ownerCodes)}`,
 		method: "GET",
 	});
 }

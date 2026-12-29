@@ -1,82 +1,86 @@
 import "@amec/webasset/css/dataTable.min.css";
 import dayjs from "dayjs";
 import { showLoader } from "@amec/webasset/preloader";
-import { showMessage } from "@amec/webasset/utils";
+import { showMessage, showErrorMessage } from "@amec/webasset/utils";
 import { createTable } from "@amec/webasset/dataTable";
 import { tableOpt, escapeHtml, escapeAttribute } from "../utils.js";
 import { initSelect2, syncSelect2Value } from "../select2.js";
+import { can, scopeOf, applyPagePolicy } from "../service/permission.js";
 import {
 	getPurchaseOrders,
-	bulkAcknowledgePurchaseOrders,
+	getPurchaseOrderPdfUrl,
 } from "../service/index.js";
 import {
 	STATUS_CONFIG,
-	PRIORITY_CONFIG,
-	SAMPLE_ORDERS,
-	summarizeOrderItems,
+	normalizeOrder,
 	normalizeStatus,
-	normalizePriority,
+	getStatusGroup,
+	summarizeOrderItems,
+	formatWebformKey,
+	getDetailUrl,
 	formatCurrency,
 	formatCompactCurrency,
+	triggerFileDownload,
 } from "./shared.js";
 
 let table = null;
 let ordersData = [];
-let activeStatusFilter = "";
-
-function getDetailUrl(poNo) {
-	return `${process.env.APP_ENV}/orders/detail/${encodeURIComponent(poNo || "")}`;
-}
+let activeGroupFilter = "";
 
 function updateSummaryStats(rows) {
 	const total = rows.length;
-	const awaitingRows = rows.filter(
-		(r) => normalizeStatus(r.PO_STATUS) === "AWAITING_CONFIRMATION",
+	const approvalRows = rows.filter(
+		(r) => getStatusGroup(r.status) === "APPROVAL",
 	);
-	const productionRows = rows.filter(
-		(r) => normalizeStatus(r.PO_STATUS) === "IN_PRODUCTION",
-	);
-	const readyRows = rows.filter(
-		(r) => normalizeStatus(r.PO_STATUS) === "READY_TO_SHIP",
-	);
-	const transitRows = rows.filter(
-		(r) => normalizeStatus(r.PO_STATUS) === "IN_TRANSIT",
-	);
-	const deliveredRows = rows.filter(
-		(r) => normalizeStatus(r.PO_STATUS) === "DELIVERED",
-	);
-	const readyAndTransit = [...readyRows, ...transitRows];
-
-	const urgentAwaiting = awaitingRows.filter(
-		(r) => normalizePriority(r.PRIORITY) === "URGENT",
+	const attentionApproval = approvalRows.filter((r) =>
+		["RETURNED", "REJECTED"].includes(normalizeStatus(r.status)),
 	).length;
 
+	const awaitingRows = rows.filter(
+		(r) => getStatusGroup(r.status) === "AWAITING_SUPPLIER",
+	);
+	const unreadCount = awaitingRows.filter(
+		(r) => normalizeStatus(r.status) === "ISSUED",
+	).length;
+
+	const inProgressRows = rows.filter(
+		(r) => getStatusGroup(r.status) === "IN_PROGRESS",
+	);
+	const completedRows = rows.filter(
+		(r) => getStatusGroup(r.status) === "COMPLETED",
+	);
+	const cancelledRows = rows.filter(
+		(r) => getStatusGroup(r.status) === "CANCELLED",
+	);
+	const fulfilledAndProgress = [...inProgressRows, ...completedRows];
+
 	const sumAmount = (list) =>
-		list.reduce((acc, item) => acc + Number(item.TOTAL_AMOUNT || 0), 0);
+		list.reduce((acc, item) => acc + Number(item.totalAmount || 0), 0);
 
 	$("#kpi-total-pos").text(String(total).padStart(2, "0"));
 	$("#kpi-total-amount").text(formatCompactCurrency(sumAmount(rows)));
 
+	$("#kpi-approval-pos").text(String(approvalRows.length).padStart(2, "0"));
+	$("#kpi-approval-amount").text(formatCompactCurrency(sumAmount(approvalRows)));
+	$("#kpi-approval-badge").text(`${attentionApproval} ACTION`);
+
 	$("#kpi-awaiting-pos").text(String(awaitingRows.length).padStart(2, "0"));
 	$("#kpi-awaiting-amount").text(formatCompactCurrency(sumAmount(awaitingRows)));
-	$("#kpi-overdue-badge").text(`${urgentAwaiting} URGENT`);
+	$("#kpi-unread-badge").text(`${unreadCount} UNREAD`);
 
-	$("#kpi-production-pos").text(String(productionRows.length).padStart(2, "0"));
-	$("#kpi-production-amount").text(
-		formatCompactCurrency(sumAmount(productionRows)),
+	$("#kpi-fulfilled-pos").text(
+		String(fulfilledAndProgress.length).padStart(2, "0"),
 	);
-
-	$("#kpi-transit-pos").text(String(readyAndTransit.length).padStart(2, "0"));
-	$("#kpi-transit-amount").text(
-		formatCompactCurrency(sumAmount(readyAndTransit)),
+	$("#kpi-fulfilled-amount").text(
+		formatCompactCurrency(sumAmount(fulfilledAndProgress)),
 	);
 
 	$("#tab-count-all").text(total);
+	$("#tab-count-approval").text(approvalRows.length);
 	$("#tab-count-awaiting").text(awaitingRows.length);
-	$("#tab-count-production").text(productionRows.length);
-	$("#tab-count-ready").text(readyRows.length);
-	$("#tab-count-transit").text(transitRows.length);
-	$("#tab-count-delivered").text(deliveredRows.length);
+	$("#tab-count-progress").text(inProgressRows.length);
+	$("#tab-count-completed").text(completedRows.length);
+	$("#tab-count-cancelled").text(cancelledRows.length);
 }
 
 async function populateFilterSelects(rows) {
@@ -85,53 +89,27 @@ async function populateFilterSelects(rows) {
 	$vendor.find("option:not(:first)").remove();
 	$plant.find("option:not(:first)").remove();
 
-	const vendorMap = new Map();
-	const plantMap = new Map();
+	const vendorSet = new Set();
+	const plantSet = new Set();
 
 	rows.forEach((r) => {
-		if (r.VND_CODE && !vendorMap.has(r.VND_CODE)) {
-			vendorMap.set(r.VND_CODE, r.VND_NAME || r.VND_CODE);
-		}
-		if (r.PLANT_CODE && !plantMap.has(r.PLANT_CODE)) {
-			plantMap.set(r.PLANT_CODE, r.PLANT_NAME || r.PLANT_CODE);
-		}
+		if (r.vendorCode) vendorSet.add(r.vendorCode);
+		if (r.plantCode) plantSet.add(r.plantCode);
 	});
 
-	vendorMap.forEach((name, code) => {
+	[...vendorSet].sort().forEach((code) => {
 		$vendor.append(
-			`<option value="${escapeAttribute(code)}">${escapeHtml(`${code} — ${name}`)}</option>`,
+			`<option value="${escapeAttribute(code)}">${escapeHtml(code)}</option>`,
 		);
 	});
 
-	plantMap.forEach((name, code) => {
+	[...plantSet].sort().forEach((plant) => {
 		$plant.append(
-			`<option value="${escapeAttribute(code)}">${escapeHtml(name)}</option>`,
+			`<option value="${escapeAttribute(plant)}">${escapeHtml(plant)}</option>`,
 		);
 	});
 
-	await initSelect2("#po-vendor-filter, #po-plant-filter, #po-priority-filter");
-}
-
-function getSelectedPoNumbers() {
-	const ids = [];
-	$("#table tbody .po-row-select:checked").each(function () {
-		const poNo = $(this).data("po");
-		if (poNo) ids.push(String(poNo));
-	});
-	return ids;
-}
-
-function updateSelectedCounter() {
-	const $boxes = $("#table tbody .po-row-select");
-	const $checked = $("#table tbody .po-row-select:checked");
-	$("#selected-counter").text(`${$checked.length} items`);
-
-	const headerCb = $("#po-header-checkbox")[0];
-	if (headerCb) {
-		headerCb.checked = $boxes.length > 0 && $checked.length === $boxes.length;
-		headerCb.indeterminate =
-			$checked.length > 0 && $checked.length < $boxes.length;
-	}
+	await initSelect2("#po-vendor-filter, #po-plant-filter, #po-status-filter");
 }
 
 function applyAllFilters() {
@@ -139,19 +117,19 @@ function applyAllFilters() {
 	const searchVal = ($("#po-search").val() || "").trim();
 	const vendorVal = $("#po-vendor-filter").val() || "";
 	const plantVal = $("#po-plant-filter").val() || "";
-	const priorityVal = $("#po-priority-filter").val() || "";
+	const exactStatusVal = $("#po-status-filter").val() || "";
 
 	table.search(searchVal);
-	table.column(2).search([vendorVal, plantVal].filter(Boolean).join(" "));
-	table.column(6).search(priorityVal);
-	table.column(7).search(activeStatusFilter);
+	table.column(1).search([vendorVal, plantVal].filter(Boolean).join(" "));
+	table.column(6).search(exactStatusVal || activeGroupFilter);
 	table.draw();
 }
 
 async function initOrdersTable(rows) {
+	const canReadPrice = can("po:read_price");
 	const opt = { ...tableOpt };
 	opt.data = rows;
-	opt.order = [[1, "desc"]];
+	opt.order = [[0, "desc"]];
 	opt.dom = `<"overflow-x-auto"t><"dt-footer-bar px-space-md py-3 bg-base-100 border-t border-base-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-mute"<"table-info"i><"table-page"p>>`;
 	opt.language = {
 		...tableOpt.language,
@@ -170,151 +148,143 @@ async function initOrdersTable(rows) {
 		$("#active-view-summary").text(
 			`Showing ${info.recordsDisplay} of ${info.recordsTotal} PO records`,
 		);
-		updateSelectedCounter();
 	};
 
 	opt.columns = [
 		{
-			data: null,
-			orderable: false,
-			searchable: false,
-			className: "w-10 text-center align-top",
-			title: `<input id="po-header-checkbox" type="checkbox" aria-label="Select all purchase orders on page" class="checkbox checkbox-xs checkbox-accent border-white" />`,
-			render: (data, type, row) =>
-				`<input type="checkbox" class="po-row-select checkbox checkbox-xs checkbox-primary" aria-label="Select ${escapeAttribute(row.PO_NO)}" data-po="${escapeAttribute(row.PO_NO)}" />`,
-		},
-		{
-			data: "PO_NO",
+			data: "poNo",
 			title: "PO No. / Revision",
 			className: "align-top text-nowrap",
 			render: (data, type, row) => {
 				if (type !== "display") {
-					return `${row.PO_NO || ""} ${row.ISSUE_DATE || ""}`;
+					return `${row.issueDate || ""} ${row.poNo || ""}`;
 				}
-				const issueStr = row.ISSUE_DATE
-					? dayjs(row.ISSUE_DATE).format("YYYY-MM-DD")
+				const issueStr = row.issueDate
+					? dayjs(row.issueDate).format("YYYY-MM-DD")
 					: "-";
+				const wfTag = formatWebformKey(row.wfFormKey);
 				return `
-					<a href="${escapeAttribute(getDetailUrl(row.PO_NO))}"
+					<a href="${escapeAttribute(getDetailUrl(row))}"
 						class="link link-hover font-mono font-bold text-primary text-sm block text-left">
-						${escapeHtml(row.PO_NO || "-")}
+						${escapeHtml(row.poNo || "-")}
 					</a>
-					<span class="font-mono text-mute">Rev. ${escapeHtml(row.PO_REV || "00")} • ${escapeHtml(issueStr)}</span>
+					<div class="font-mono text-mute">Rev. ${escapeHtml(String(row.revision).padStart(2, "0"))} (Doc ${row.docRev}) • ${escapeHtml(issueStr)}</div>
+					${wfTag ? `<div class="font-mono text-xs text-info mt-0.5">WF: ${escapeHtml(wfTag)}</div>` : ""}
 				`;
 			},
 		},
 		{
-			data: "VND_NAME",
-			title: "Supplier &amp; Receiving Plant",
+			data: "vendorCode",
+			title: "Vendor &amp; Ship-To / Buyer",
 			className: "align-top",
 			render: (data, type, row) => {
 				if (type !== "display") {
-					return `${row.VND_CODE || ""} ${row.VND_NAME || ""} ${row.PLANT_CODE || ""} ${row.PLANT_NAME || ""}`;
+					return `${row.vendorCode || ""} ${row.plantCode || ""} ${row.buyerName || ""}`;
 				}
 				return `
-					<div class="font-bold text-primary">${escapeHtml(row.VND_NAME || "-")}</div>
-					<div class="font-mono text-[11px] text-secondary">${escapeHtml(row.VND_CODE || "-")}</div>
-					<div class="text-mute mt-0.5">${escapeHtml(row.PLANT_NAME || "-")}</div>
+					<div class="font-mono font-bold text-primary">${escapeHtml(row.vendorCode || "-")}</div>
+					<div class="text-secondary mt-0.5">${escapeHtml(row.plantCode || "-")}</div>
+					<div class="text-mute">Buyer: ${escapeHtml(row.buyerName || "-")}</div>
 				`;
 			},
 		},
 		{
-			data: "PART_NO",
+			data: null,
 			title: "Part No. &amp; Description",
 			className: "align-top",
 			render: (data, type, row) => {
 				const summary = summarizeOrderItems(row);
 				if (type !== "display") {
-					const allItemsText = summary.items
+					return summary.items
 						.map(
 							(it) =>
-								`${it.PART_NO || ""} ${it.PART_DESC || ""} ${it.ECN_NO || ""}`,
+								`${it.partNo || ""} ${it.description || ""} ${it.drawingNo || ""}`,
 						)
 						.join(" ");
-					return `${allItemsText} ${row.ASN_NO || ""}`;
 				}
 				const extraBadge =
 					summary.extraCount > 0
-						? `<a href="${escapeAttribute(getDetailUrl(row.PO_NO))}"
-								class="badge badge-xs badge-outline border-primary text-primary font-mono font-bold hover:bg-primary hover:text-white transition-colors">
-								+${summary.extraCount} more ${summary.extraCount === 1 ? "item" : "items"}
+						? `<a href="${escapeAttribute(getDetailUrl(row))}"
+								class="badge badge-sm badge-outline border-primary text-primary font-mono font-bold hover:bg-primary hover:text-white transition-colors">
+								+${summary.extraCount} more
 							</a>`
 						: "";
 				return `
 					<div class="flex flex-wrap items-center gap-1.5">
-						<span class="font-mono font-bold text-secondary">${escapeHtml(summary.primary.PART_NO || "-")}</span>
+						<span class="font-mono font-bold text-secondary">${escapeHtml(summary.primary.partNo || "-")}</span>
 						${extraBadge}
 					</div>
-					<div class="text-primary font-medium truncate max-w-xs" title="${escapeAttribute(summary.primary.PART_DESC || "")}">
-						${escapeHtml(summary.primary.PART_DESC || "-")}
+					<div class="text-primary font-medium truncate max-w-xs" title="${escapeAttribute(summary.primary.description || "")}">
+						${escapeHtml(summary.primary.description || "-")}
 					</div>
-					${row.ASN_NO ? `<div class="font-mono text-[11px] text-info mt-0.5">ASN: ${escapeHtml(row.ASN_NO)}</div>` : ""}
+					${summary.primary.drawingNo ? `<div class="font-mono text-xs text-mute mt-0.5">DWG: ${escapeHtml(summary.primary.drawingNo)}</div>` : ""}
 				`;
 			},
 		},
 		{
-			data: "ORDER_QTY",
-			title: "Qty / Unit",
+			data: null,
+			title: "Qty / Shipped",
 			className: "text-right font-mono align-top text-nowrap",
 			render: (data, type, row) => {
 				const summary = summarizeOrderItems(row);
 				if (type !== "display") return summary.totalQty;
-				if (summary.lineCount > 1) {
-					const subLine = summary.hasMixedUnits
-						? "Mixed Units"
-						: `${summary.totalQty.toLocaleString("en-US")} ${escapeHtml(summary.sharedUnit)}`;
-					return `
-						<div class="font-bold text-primary">${summary.lineCount} Lines</div>
-						<div class="text-mute">${subLine}</div>
-					`;
-				}
+				const unitText = summary.hasMixedUnits
+					? "Mixed"
+					: escapeHtml(summary.sharedUnit);
 				return `
-					<div class="font-bold text-primary">${summary.totalQty.toLocaleString("en-US")}</div>
-					<div class="text-mute">${escapeHtml(summary.sharedUnit)}</div>
+					<div class="font-bold text-primary">${summary.totalQty.toLocaleString("en-US")} <span class="text-mute font-normal">${unitText}</span></div>
+					<div class="text-mute">${summary.lineCount} ${summary.lineCount === 1 ? "Line" : "Lines"} • Shipped: ${summary.totalShipped.toLocaleString("en-US")}</div>
 				`;
 			},
 		},
 		{
-			data: "TOTAL_AMOUNT",
+			data: "totalAmount",
 			title: "Total Amount",
+			visible: canReadPrice,
 			className: "text-right font-mono align-top text-nowrap",
 			render: (data, type, row) => {
+				if (!canReadPrice) return "";
 				if (type !== "display") return Number(data || 0);
 				return `
-					<div class="font-bold text-primary">${escapeHtml(formatCurrency(data, row.CURRENCY))}</div>
-					<div class="text-mute">${escapeHtml(row.CURRENCY || "THB")}</div>
+					<div class="font-bold text-primary">${escapeHtml(formatCurrency(data, row.currency))}</div>
+					<div class="text-mute">${escapeHtml(row.currency || "THB")}</div>
 				`;
 			},
 		},
 		{
-			data: "TARGET_DELIVERY",
-			title: "Target Delivery",
-			className: "align-top text-nowrap",
+			data: "targetDeliveryDate",
+			title: "Earliest Due Date",
+			className: "align-top text-nowrap font-mono",
 			render: (data, type, row) => {
-				const priorityKey = normalizePriority(row.PRIORITY);
-				if (type !== "display") {
-					return `${data || ""} ${priorityKey}`;
-				}
+				if (type !== "display") return data || "";
 				const dateStr = data ? dayjs(data).format("YYYY-MM-DD") : "-";
-				const pCfg = PRIORITY_CONFIG[priorityKey] || PRIORITY_CONFIG.NORMAL;
-				const dateClass =
-					priorityKey === "URGENT" ? "text-error" : "text-primary";
+				const subTerm = canReadPrice
+					? row.tradeTerms || row.paymentTerms || "-"
+					: row.tradeTerms || "-";
 				return `
-					<div class="font-mono font-bold ${dateClass}">${escapeHtml(dateStr)}</div>
-					<span class="badge badge-xs ${pCfg.badge} font-mono font-bold mt-0.5">${escapeHtml(pCfg.label)}</span>
+					<div class="font-bold text-primary">${escapeHtml(dateStr)}</div>
+					<div class="text-mute">${escapeHtml(subTerm)}</div>
 				`;
 			},
 		},
 		{
-			data: "PO_STATUS",
+			data: "status",
 			title: "Status",
 			className: "align-top text-nowrap",
-			render: (data, type) => {
+			render: (data, type, row) => {
 				const statusKey = normalizeStatus(data);
-				if (type !== "display") return statusKey;
-				const cfg =
-					STATUS_CONFIG[statusKey] || STATUS_CONFIG.AWAITING_CONFIRMATION;
-				return `<span class="badge badge-xs ${cfg.badge} font-bold uppercase">${escapeHtml(cfg.label)}</span>`;
+				const groupKey = getStatusGroup(statusKey);
+				if (type !== "display") return `${statusKey} ${groupKey}`;
+				const cfg = STATUS_CONFIG[statusKey] || STATUS_CONFIG.ISSUED;
+				const readTag = row.acknowledgedAt
+					? `Ack ${dayjs(row.acknowledgedAt).format("MM-DD")}`
+					: row.firstReadAt
+						? `Read ${dayjs(row.firstReadAt).format("MM-DD")}`
+						: "";
+				return `
+					<span class="badge badge-sm ${cfg.badge} font-bold uppercase">${escapeHtml(cfg.label)}</span>
+					${readTag ? `<div class="font-mono text-xs text-mute mt-1">${escapeHtml(readTag)}</div>` : ""}
+				`;
 			},
 		},
 		{
@@ -324,23 +294,22 @@ async function initOrdersTable(rows) {
 			searchable: false,
 			className: "text-center align-top w-36",
 			render: (data, type, row) => {
-				const statusKey = normalizeStatus(row.PO_STATUS);
-				const isAwaiting = statusKey === "AWAITING_CONFIRMATION";
-				const primaryBtnClass = isAwaiting ? "btn-accent" : "btn-primary";
-				const primaryIcon = isAwaiting ? "verified" : "visibility";
-				const primaryLabel = isAwaiting ? "Review & Sign" : "View Detail";
+				const idOrPo = row.id || row.poNo;
+				const pdfBtn = canReadPrice
+					? `<button type="button" class="po-price-only js-download-po-pdf btn btn-sm btn-outline border-base-300 font-semibold flex items-center justify-center gap-1"
+							data-id="${escapeAttribute(idOrPo)}">
+							<span class="material-symbols-outlined text-[15px]">picture_as_pdf</span>
+							<span>PO PDF</span>
+						</button>`
+					: "";
 				return `
 					<div class="flex flex-col gap-1 items-stretch">
-						<a href="${escapeAttribute(getDetailUrl(row.PO_NO))}"
-							class="btn btn-xs ${primaryBtnClass} font-bold flex items-center justify-center gap-1">
-							<span class="material-symbols-outlined text-[14px]">${primaryIcon}</span>
-							<span>${primaryLabel}</span>
+						<a href="${escapeAttribute(getDetailUrl(row))}"
+							class="btn btn-sm btn-primary font-bold flex items-center justify-center gap-1">
+							<span class="material-symbols-outlined text-[15px]">visibility</span>
+							<span>View Detail</span>
 						</a>
-						<button type="button" class="js-download-po-pdf btn btn-xs btn-outline border-base-300 font-semibold flex items-center justify-center gap-1"
-							data-po="${escapeAttribute(row.PO_NO)}">
-							<span class="material-symbols-outlined text-[13px]">picture_as_pdf</span>
-							<span>PO PDF</span>
-						</button>
+						${pdfBtn}
 					</div>
 				`;
 			},
@@ -356,41 +325,30 @@ async function initOrdersTable(rows) {
 	}
 }
 
-function openBulkAckModal(poNumbers) {
-	$("#bulk-ack-count").text(`${poNumbers.length} POs`);
-	const $list = $("#bulk-ack-list").empty();
-	poNumbers.forEach((po) => {
-		$list.append(
-			`<span class="badge badge-xs badge-outline border-base-300 bg-white text-primary font-mono">${escapeHtml(po)}</span>`,
-		);
-	});
-	$("#bulkAckForm")[0].reset();
-	$("#bulkAckModal").removeClass("hidden").addClass("flex");
-}
-
-function closeBulkAckModal() {
-	$("#bulkAckModal").addClass("hidden").removeClass("flex");
-}
-
 async function reloadOrders() {
-	try {
-		const res = await getPurchaseOrders();
-		const list = Array.isArray(res) ? res : res?.data || [];
-		ordersData = list.length > 0 ? list : SAMPLE_ORDERS;
-	} catch (error) {
-		console.warn("Using sample PO dataset (API unavailable):", error);
-		ordersData = [...SAMPLE_ORDERS];
+	const query = { limit: 500 };
+	const readScope = scopeOf("po:read");
+	const empno = String($("#user-login").attr("empno") || "").trim();
+	// ponytail: SCM ORDERS table currently tracks BUYER/BUYERCODE (no DEPT_CODE yet);
+	// non-ALL read scopes filter by current user's buyer code until DEPT_CODE is added to ORDERS.
+	if (readScope !== "ALL" && empno) {
+		query.buyer = empno;
 	}
+
+	const res = await getPurchaseOrders(query);
+	const rawList = Array.isArray(res) ? res : res?.data || [];
+	ordersData = rawList.map(normalizeOrder);
 
 	updateSummaryStats(ordersData);
 	await populateFilterSelects(ordersData);
 	await initOrdersTable(ordersData);
+	applyPagePolicy();
 }
 
 // Event Delegation (No inline JS in Blade)
 $(document).on("click", ".po-status-tab", function () {
 	const $tab = $(this);
-	activeStatusFilter = $tab.data("status") || "";
+	activeGroupFilter = $tab.data("group") || "";
 
 	$(".po-status-tab").each(function () {
 		const $btn = $(this);
@@ -400,6 +358,9 @@ $(document).on("click", ".po-status-tab", function () {
 			.toggleClass("text-mute font-semibold border-transparent", !isActive);
 	});
 
+	if (activeGroupFilter) {
+		syncSelect2Value("#po-status-filter", "");
+	}
 	this.scrollIntoView({ block: "nearest", inline: "nearest" });
 	applyAllFilters();
 });
@@ -407,7 +368,7 @@ $(document).on("click", ".po-status-tab", function () {
 $(document).on("input", "#po-search", applyAllFilters);
 $(document).on(
 	"change",
-	"#po-vendor-filter, #po-plant-filter, #po-priority-filter",
+	"#po-vendor-filter, #po-plant-filter, #po-status-filter",
 	applyAllFilters,
 );
 
@@ -415,147 +376,74 @@ $(document).on("click", "#po-filter-reset", function () {
 	$("#po-search").val("");
 	syncSelect2Value("#po-vendor-filter", "");
 	syncSelect2Value("#po-plant-filter", "");
-	syncSelect2Value("#po-priority-filter", "");
-	activeStatusFilter = "";
-	$('.po-status-tab[data-status=""]').trigger("click");
+	syncSelect2Value("#po-status-filter", "");
+	activeGroupFilter = "";
+	$('.po-status-tab[data-group=""]').trigger("click");
 });
 
-$(document).on("change", "#po-header-checkbox", function () {
-	const checked = $(this).is(":checked");
-	$("#table tbody .po-row-select").prop("checked", checked);
-	updateSelectedCounter();
-});
-
-$(document).on("change", ".po-row-select", updateSelectedCounter);
-
-$(document).on("click", "#select-all-po-btn", function () {
-	const $master = $("#po-header-checkbox");
-	$master.prop("checked", !$master.is(":checked")).trigger("change");
-});
-
-$(document).on("click", ".js-download-po-pdf", async function () {
-	const poNo = $(this).data("po") || "";
-	if (!poNo) return;
-	await showMessage(`Preparing official e-stamped PDF for ${poNo}...`);
-});
-
-$(document).on("click", "#open-bulk-ack-modal", async function () {
-	const selected = getSelectedPoNumbers();
-	if (!selected.length) {
-		await showMessage(
-			"Please select at least one Purchase Order from the table first.",
-		);
-		return;
-	}
-	openBulkAckModal(selected);
-});
-
-$(document).on("click", ".js-close-bulk-modal", closeBulkAckModal);
-
-$(document).on("keydown", function (e) {
-	if (e.key === "Escape" && !$("#bulkAckModal").hasClass("hidden")) {
-		closeBulkAckModal();
-	}
-});
-
-$(document).on("submit", "#bulkAckForm", async function (e) {
-	e.preventDefault();
-	const selected = getSelectedPoNumbers();
-	if (!selected.length) {
-		closeBulkAckModal();
-		return;
-	}
-
-	const payload = {
-		poNumbers: selected,
-		referenceNo: $("#bulk-ack-ref").val().trim(),
-		remarks: $("#bulk-ack-remark").val().trim(),
-	};
-
-	try {
-		await showLoader();
-		try {
-			await bulkAcknowledgePurchaseOrders(payload);
-		} catch (apiErr) {
-			console.warn("API bulk acknowledge fallback (local state update):", apiErr);
-		}
-		ordersData.forEach((order) => {
-			if (
-				selected.includes(String(order.PO_NO)) &&
-				normalizeStatus(order.PO_STATUS) === "AWAITING_CONFIRMATION"
-			) {
-				order.PO_STATUS = "IN_PRODUCTION";
-			}
-		});
-		closeBulkAckModal();
-		updateSummaryStats(ordersData);
-		await initOrdersTable(ordersData);
-		applyAllFilters();
-		await showMessage(
-			`${selected.length} Purchase Order(s) acknowledged successfully.`,
-		);
-	} catch (error) {
-		console.error(error);
-		await showMessage(
-			error.message || "Failed to process bulk acknowledgment.",
-		);
-	} finally {
-		await showLoader({ show: false });
-	}
+$(document).on("click", ".js-download-po-pdf", function () {
+	if (!can("po:read_price")) return;
+	const idOrPo = $(this).data("id");
+	if (!idOrPo) return;
+	triggerFileDownload(getPurchaseOrderPdfUrl(idOrPo));
 });
 
 $(document).on("click", "#export-po-list", async function () {
+	if (!can("po:report")) return;
 	if (!ordersData.length) {
 		await showMessage("No Purchase Order records available to export.");
 		return;
 	}
+	const canReadPrice = can("po:read_price");
 	const headers = [
+		"ORD ID",
 		"PO No",
 		"Revision",
+		"DocRev",
 		"Issue Date",
 		"Vendor Code",
-		"Vendor Name",
-		"Plant",
+		"Ship-To Plant",
+		"Buyer",
 		"Primary Part No",
 		"Primary Description",
 		"Line Items",
 		"Total Qty",
+		"Shipped Qty",
 		"Unit",
-		"Total Amount",
-		"Currency",
-		"Target Delivery",
-		"Priority",
+		...(canReadPrice ? ["Total Amount", "Currency"] : []),
+		"Earliest Due Date",
 		"Status",
-		"ASN No",
+		"Webform",
 	];
 	const csvRows = [
 		headers.join(","),
 		...ordersData.map((o) => {
 			const summary = summarizeOrderItems(o);
 			return [
-				o.PO_NO,
-				o.PO_REV,
-				o.ISSUE_DATE,
-				o.VND_CODE,
-				o.VND_NAME,
-				o.PLANT_NAME,
-				summary.primary.PART_NO,
-				summary.primary.PART_DESC,
+				o.id,
+				o.poNo,
+				o.revision,
+				o.docRev,
+				o.issueDate,
+				o.vendorCode,
+				o.plantCode,
+				o.buyerName,
+				summary.primary.partNo,
+				summary.primary.description,
 				summary.lineCount,
 				summary.hasMixedUnits ? "" : summary.totalQty,
+				summary.hasMixedUnits ? "" : summary.totalShipped,
 				summary.hasMixedUnits ? "Mixed Units" : summary.sharedUnit,
-				o.TOTAL_AMOUNT,
-				o.CURRENCY,
-				o.TARGET_DELIVERY,
-				normalizePriority(o.PRIORITY),
-				normalizeStatus(o.PO_STATUS),
-				o.ASN_NO,
+				...(canReadPrice ? [o.totalAmount, o.currency] : []),
+				o.targetDeliveryDate,
+				normalizeStatus(o.status),
+				formatWebformKey(o.wfFormKey),
 			]
 				.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
 				.join(",");
 		}),
 	];
-	const blob = new Blob([csvRows.join("\n")], {
+	const blob = new Blob(["\uFEFF" + csvRows.join("\n")], {
 		type: "text/csv;charset=utf-8;",
 	});
 	const url = URL.createObjectURL(blob);
@@ -570,11 +458,19 @@ $(document).ready(async () => {
 	try {
 		await showLoader();
 		await window.appReady;
+		if (!can("po:read")) {
+			await initOrdersTable([]);
+			applyPagePolicy();
+			showErrorMessage("คุณไม่มีสิทธิ์เข้าดูข้อมูลใบสั่งซื้อ (po:read)");
+			return;
+		}
 		await reloadOrders();
 	} catch (error) {
 		console.error(error);
+		await initOrdersTable([]);
+		applyPagePolicy();
 		await showMessage(
-			error.message || "Error initializing Purchase Orders page",
+			error.message || "Error loading Purchase Orders from SCM",
 		);
 	} finally {
 		await showLoader({ show: false });

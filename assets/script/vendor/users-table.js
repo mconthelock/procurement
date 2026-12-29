@@ -3,7 +3,12 @@ import { createTable } from "@amec/webasset/dataTable";
 import { destroySelect2, clearSelect2 } from "@amec/webasset/select2";
 import { showMessage } from "@amec/webasset/utils";
 import { tableOpt, escapeHtml, escapeAttribute } from "../utils.js";
-import { getVendors, getVendorUsers } from "../service/index.js";
+import {
+	getVendors,
+	getVendorUsers,
+	getVendorUserRequests,
+	can,
+} from "../service/index.js";
 import {
 	normalizeArray,
 	toggleTabButtons,
@@ -18,6 +23,19 @@ export const STATUS_CONFIG = {
 	INACTIVE: { label: "Inactive", badge: "badge-error" },
 };
 
+const REQUEST_STATUS_CONFIG = {
+	PENDING_APPROVAL: { label: "Pending Approval", badge: "badge-warning" },
+	APPROVED: { label: "Approved & Synced", badge: "badge-success" },
+	REJECTED: { label: "Rejected", badge: "badge-error" },
+	SYNC_FAILED: { label: "Sync Failed", badge: "badge-error" },
+};
+
+const ACTION_TYPE_CONFIG = {
+	CREATE: { label: "CREATE", badge: "badge-info" },
+	UPDATE: { label: "UPDATE", badge: "badge-warning" },
+	DELETE: { label: "DEACTIVATE", badge: "badge-error" },
+};
+
 const DEFAULT_POSITIONS = [
 	"Sales / Coordinator",
 	"Production / Planning",
@@ -29,6 +47,7 @@ const DEFAULT_POSITIONS = [
 
 let table = null;
 let usersData = [];
+let requestsData = [];
 let vendorsList = [];
 let activeStatusFilter = "";
 
@@ -52,6 +71,14 @@ export function normalizeUserStatus(status) {
 
 export function findUserById(id) {
 	return usersData.find((u) => String(u.USER_ID) === String(id)) || null;
+}
+
+export function getVendorNameByCode(code) {
+	if (!code) return "";
+	const v = vendorsList.find(
+		(item) => String(item.VND_CODE || item.VND_ID) === String(code),
+	);
+	return v?.VND_NAME || "";
 }
 
 function updateSummaryStats(rows) {
@@ -80,6 +107,82 @@ function updateSummaryStats(rows) {
 	$("#tab-count-active").text(active);
 	$("#tab-count-pending").text(pending);
 	$("#tab-count-inactive").text(inactive);
+}
+
+function renderApprovalRequestsTable(rows) {
+	const canManage = can("vendor:manage_users");
+	const pendingCount = rows.filter(
+		(r) => r.STATUS === "PENDING_APPROVAL",
+	).length;
+	$("#vusr-req-pending-badge").text(`${pendingCount} Pending`);
+
+	if (!rows.length) {
+		$("#vusr-requests-tbody").html(
+			`<tr><td colspan="7" class="text-center py-6 text-mute">ยังไม่มีคำขอเปลี่ยนแปลงบัญชีผู้ใช้งานคู่ค้า</td></tr>`,
+		);
+		return;
+	}
+
+	const html = rows
+		.slice(0, 30)
+		.map((r) => {
+			const act = ACTION_TYPE_CONFIG[r.ACTION_TYPE] || {
+				label: r.ACTION_TYPE || "-",
+				badge: "badge-outline",
+			};
+			const st = REQUEST_STATUS_CONFIG[r.STATUS] || {
+				label: r.STATUS || "-",
+				badge: "badge-outline",
+			};
+			const formLink = r.FORM_URL
+				? `<a href="${escapeAttribute(r.FORM_URL)}" target="_blank" rel="noopener noreferrer"
+					class="btn btn-sm btn-outline border-primary text-primary font-mono gap-1">
+					<span class="material-symbols-outlined text-[16px]">open_in_new</span>
+					<span>Open Form</span>
+				</a>`
+				: `<span class="text-xs text-mute">-</span>`;
+			const retryBtn =
+				canManage && r.STATUS === "SYNC_FAILED"
+					? `<button type="button" class="js-retry-vusr-sync btn btn-sm btn-error text-white gap-1"
+						data-id="${escapeAttribute(r.ID)}">
+						<span class="material-symbols-outlined text-[16px]">sync</span>
+						<span>Retry Sync</span>
+					</button>`
+					: "";
+
+			return `
+				<tr class="border-b border-base-200 hover:bg-base-200/40">
+					<td class="font-mono font-bold text-primary">
+						${escapeHtml(r.FORM_NO || `#${r.ID}`)}
+					</td>
+					<td>
+						<span class="badge badge-sm ${act.badge} font-mono font-bold">${escapeHtml(act.label)}</span>
+					</td>
+					<td>
+						<div class="font-mono font-bold text-primary">${escapeHtml(r.VND_CODE || "-")}</div>
+						<div class="text-xs text-mute">${escapeHtml(r.VND_NAME || "")}</div>
+					</td>
+					<td>
+						<div class="font-bold text-primary">${escapeHtml(r.USER_NAME || "-")}</div>
+						<div class="font-mono text-xs text-secondary">${escapeHtml(r.USER_LOGIN || "-")} • ${escapeHtml(r.USER_EMAIL || "-")}</div>
+					</td>
+					<td class="font-mono text-primary">${escapeHtml(r.REQUESTER_EMPNO || "-")}</td>
+					<td>
+						<span class="badge badge-sm ${st.badge} font-bold">${escapeHtml(st.label)}</span>
+						${r.SYNC_ERROR ? `<div class="text-xs text-error mt-1 max-w-xs truncate" title="${escapeAttribute(r.SYNC_ERROR)}">${escapeHtml(r.SYNC_ERROR)}</div>` : ""}
+					</td>
+					<td class="text-center">
+						<div class="flex flex-wrap items-center justify-center gap-1">
+							${formLink}
+							${retryBtn}
+						</div>
+					</td>
+				</tr>
+			`;
+		})
+		.join("");
+
+	$("#vusr-requests-tbody").html(html);
 }
 
 async function populateVendorSelects() {
@@ -181,6 +284,7 @@ export function resetUserFilters() {
 }
 
 async function initUsersTable(rows) {
+	const canManage = can("vendor:manage_users");
 	const opt = { ...tableOpt };
 	opt.data = rows;
 	opt.order = [[1, "asc"]];
@@ -222,6 +326,12 @@ async function initUsersTable(rows) {
 				if (type !== "display") {
 					return `${row.USER_NAME || ""} ${row.USER_LOGIN || ""} ${row.USER_EMAIL || ""}`;
 				}
+				const pendingTag = row.PENDING_REQUEST
+					? `<a href="${escapeAttribute(row.PENDING_REQUEST.FORM_URL || "#")}" target="_blank" rel="noopener noreferrer"
+						class="badge badge-sm badge-warning font-mono font-bold mt-1 gap-1">
+						PENDING ${escapeHtml(row.PENDING_REQUEST.ACTION_TYPE)}: ${escapeHtml(row.PENDING_REQUEST.FORM_NO || "")}
+					</a>`
+					: "";
 				return `
 					<button type="button" class="js-open-user-drawer link link-hover font-bold text-primary text-sm block text-left"
 						data-id="${escapeAttribute(row.USER_ID)}">
@@ -229,6 +339,7 @@ async function initUsersTable(rows) {
 					</button>
 					<div class="font-mono text-xs text-secondary">${escapeHtml(row.USER_LOGIN || "-")}</div>
 					<div class="font-mono text-xs text-mute">${escapeHtml(row.USER_EMAIL || "-")}</div>
+					${pendingTag}
 				`;
 			},
 		},
@@ -288,21 +399,37 @@ async function initUsersTable(rows) {
 			title: "Actions",
 			orderable: false,
 			searchable: false,
-			className: "text-center w-36",
-			render: (data, type, row) => `
-				<div class="flex flex-col gap-1 items-stretch">
-					<button type="button" class="js-open-user-drawer btn btn-sm btn-primary font-bold flex items-center justify-center gap-1"
-						data-id="${escapeAttribute(row.USER_ID)}">
-						<span class="material-symbols-outlined text-[16px]">visibility</span>
-						<span>Inspect</span>
-					</button>
-					<button type="button" class="js-edit-user btn btn-sm btn-outline border-base-300 font-semibold flex items-center justify-center gap-1"
+			className: "text-center w-40",
+			render: (data, type, row) => {
+				const hasPending = Boolean(row.PENDING_REQUEST);
+				const editBtn = canManage
+					? `<button type="button" class="js-edit-user btn btn-sm btn-outline border-base-300 font-semibold flex items-center justify-center gap-1 ${hasPending ? "btn-disabled opacity-50" : ""}"
+						${hasPending ? 'disabled title="Pending approval request in progress"' : ""}
 						data-id="${escapeAttribute(row.USER_ID)}">
 						<span class="material-symbols-outlined text-[16px]">edit</span>
 						<span>Edit</span>
-					</button>
-				</div>
-			`,
+					</button>`
+					: "";
+				const deleteBtn = canManage
+					? `<button type="button" class="js-delete-user btn btn-sm btn-outline btn-error font-semibold flex items-center justify-center gap-1 ${hasPending ? "btn-disabled opacity-50" : ""}"
+						${hasPending ? 'disabled title="Pending approval request in progress"' : ""}
+						data-id="${escapeAttribute(row.USER_ID)}">
+						<span class="material-symbols-outlined text-[16px]">person_off</span>
+						<span>Delete</span>
+					</button>`
+					: "";
+				return `
+					<div class="flex flex-col gap-1 items-stretch">
+						<button type="button" class="js-open-user-drawer btn btn-sm btn-primary font-bold flex items-center justify-center gap-1"
+							data-id="${escapeAttribute(row.USER_ID)}">
+							<span class="material-symbols-outlined text-[16px]">visibility</span>
+							<span>Inspect</span>
+						</button>
+						${editBtn}
+						${deleteBtn}
+					</div>
+				`;
+			},
 		},
 	];
 
@@ -316,9 +443,10 @@ async function initUsersTable(rows) {
 }
 
 export async function reloadUsers() {
-	const [usersRes, vendorsRes] = await Promise.allSettled([
+	const [usersRes, vendorsRes, requestsRes] = await Promise.allSettled([
 		getVendorUsers(),
 		getVendors(),
+		getVendorUserRequests(),
 	]);
 
 	if (vendorsRes.status === "fulfilled") {
@@ -328,7 +456,13 @@ export async function reloadUsers() {
 	usersData =
 		usersRes.status === "fulfilled" ? normalizeArray(usersRes.value) : [];
 
+	requestsData =
+		requestsRes.status === "fulfilled"
+			? normalizeArray(requestsRes.value)
+			: [];
+
 	updateSummaryStats(usersData);
+	renderApprovalRequestsTable(requestsData);
 	await populateVendorSelects();
 	await initUsersTable(usersData);
 }

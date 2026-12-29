@@ -8,6 +8,7 @@ import {
 	deleteProduct,
 	getProductPrices,
 	getProductPriceHistory,
+	uploadProductImages,
 } from "../service/products.js";
 import {
 	getCategoryTree,
@@ -26,6 +27,7 @@ export {
 	deleteProduct,
 	getProductPrices,
 	getProductPriceHistory,
+	uploadProductImages,
 	getCategoryTree,
 	getResolvedCategoryAttributes,
 	setPreferredVendorPrice,

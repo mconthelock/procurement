@@ -7,6 +7,7 @@ import { saveCycle } from "../services/budgetApi.js";
 import { initSelect2 } from "../../select2.js";
 
 let onSavedCb = null;
+let editingCycleId = null;
 let pickersInitialized = false;
 
 const getDialog = () => document.getElementById("cyc-modal");
@@ -30,6 +31,7 @@ function ensureDatePickers() {
 
 export async function openCycleModal({ cycle = null, defaultFy = 2026, onSaved } = {}) {
 	onSavedCb = onSaved;
+	editingCycleId = cycle?.id ?? null;
 	ensureDatePickers();
 
 	const isEdit = Boolean(cycle);
@@ -73,7 +75,15 @@ export function bindCycleModalEvents() {
 
 			const $btn = $("#cyc-modal-submit").prop("disabled", true);
 			try {
-				await saveCycle({ fiscalYear, cycleType, status, lockedUntilMonth, windowStart, windowEnd });
+				await saveCycle({
+					...(editingCycleId ? { id: editingCycleId } : {}),
+					fiscalYear,
+					cycleType,
+					status,
+					lockedUntilMonth,
+					windowStart,
+					windowEnd,
+				});
 				closeModal();
 				showMessage(`Saved cycle ${cycleType} FY${fiscalYear} (${status}).`, "success");
 				await onSavedCb?.();

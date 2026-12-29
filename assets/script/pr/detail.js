@@ -1,10 +1,12 @@
 import $ from "jquery";
+import { currentUser } from "@amec/webasset/api/amec";
 import { showLoader } from "@amec/webasset/preloader";
 import {
 	showMessage,
 	showErrorMessage,
 	showConfirm,
 } from "@amec/webasset/utils";
+import { can, scopeOf } from "../service/permission.js";
 import {
 	getPurchaseRequisitionById,
 	submitPurchaseRequisition,
@@ -21,6 +23,20 @@ import {
 } from "./shared.js";
 
 let detailData = null;
+const userCtx = {
+	empno: "",
+	deptCode: "",
+	divCode: "",
+};
+
+function isPrCreator(pr) {
+	const actor = userCtx.empno || String(getCurrentEmpno() || "").trim();
+	if (!actor) return false;
+	const creator = String(
+		pr?.INPUTER_EMPNO || pr?.REQUESTER_EMPNO || "",
+	).trim();
+	return creator === actor;
+}
 
 function renderStepStatus(cstepst) {
 	const map = {
@@ -34,8 +50,30 @@ function renderStepStatus(cstepst) {
 
 function renderDetail(res) {
 	detailData = res;
-	const { pr, isQuotationExpired, formUrl, flowTree, permissions } = res;
+	const { pr, isQuotationExpired, formUrl, flowTree, permissions, splitPrWarning } = res;
 	const appBase = getAppBaseUrl();
+
+	const readScope = scopeOf("pr:read");
+	if (readScope !== "ALL") {
+		const outsideDiv =
+			readScope === "DIV" &&
+			userCtx.divCode &&
+			pr?.DIV_ID &&
+			String(pr.DIV_ID).trim() !== userCtx.divCode;
+		const outsideDept =
+			readScope !== "DIV" &&
+			userCtx.deptCode &&
+			pr?.COST_CENTER_ID &&
+			String(pr.COST_CENTER_ID).trim() !== userCtx.deptCode &&
+			String(pr.DEPT_ID || "").trim() !== userCtx.deptCode;
+		if (outsideDiv || outsideDept) {
+			showErrorMessage("คุณไม่มีสิทธิ์เข้าดูข้อมูล PR ของหน่วยงานอื่น");
+			window.location.href = `${appBase}/PurchaseReq`;
+			return;
+		}
+	}
+
+	const allowManage = can("pr:write") && isPrCreator(pr);
 
 	$("#detail-pr-no").text(pr.PR_NO);
 	$("#detail-status-badge").html(renderStatusBadge(pr.STATUS));
@@ -60,6 +98,19 @@ function renderDetail(res) {
 				<span>Over-Budget Warning: One or more items exceed YTD available budget.</span>
 			</div>`);
 	}
+	if (splitPrWarning?.isSuspectedSplit) {
+		const relatedSummary = (splitPrWarning.relatedPrs || [])
+			.map((r) => `${escapeHtml(r.PR_NO)} (${formatMoney(r.TOTAL_AMOUNT_THB)} THB)`)
+			.join(", ");
+		warnings.push(`
+			<div class="bg-error/10 border-l-4 border-error p-3 text-sm text-error space-y-1">
+				<div class="font-bold flex items-center gap-2">
+					<span class="material-symbols-outlined text-[20px]">gpp_maybe</span>
+					<span>Suspected Split PR: ยอดรวมกับ PR ที่เกี่ยวข้องในรอบ ${splitPrWarning.windowDays} วัน = ${formatMoney(splitPrWarning.combinedTotalThb)} THB (&ge; 100,000 THB) โดยไม่มีเลขที่ Budget Requisition Form</span>
+				</div>
+				<div class="text-xs font-mono text-primary">Related PR(s): ${relatedSummary}</div>
+			</div>`);
+	}
 	if (warnings.length > 0) {
 		$("#detail-warnings").html(warnings.join("")).removeClass("hidden");
 	} else {
@@ -72,16 +123,16 @@ function renderDetail(res) {
 	} else {
 		$("#btn-open-in-form").addClass("hidden");
 	}
-	if (permissions?.canEdit) {
+	if (permissions?.canEdit && allowManage) {
 		$("#btn-edit-pr")
 			.attr("href", `${appBase}/PurchaseReq/edit/${pr.ID}`)
 			.removeClass("hidden");
 	} else {
 		$("#btn-edit-pr").addClass("hidden");
 	}
-	$("#btn-detail-submit").toggleClass("hidden", !permissions?.canSubmit);
-	$("#btn-detail-cancel").toggleClass("hidden", !permissions?.canCancel);
-	$("#btn-detail-recreate").toggleClass("hidden", !permissions?.canRecreate);
+	$("#btn-detail-submit").toggleClass("hidden", !(permissions?.canSubmit && allowManage));
+	$("#btn-detail-cancel").toggleClass("hidden", !(permissions?.canCancel && allowManage));
+	$("#btn-detail-recreate").toggleClass("hidden", !(permissions?.canRecreate && allowManage));
 
 	// Summary
 	$("#info-form-no").text(pr.FORM_NO || "Not Submitted");
@@ -90,10 +141,22 @@ function renderDetail(res) {
 	$("#info-pr-date").text(pr.PR_DATE);
 	$("#info-req-date").text(pr.REQUIRED_DATE);
 	$("#info-buyer").text(pr.ASSIGNED_BUYER_EMPNO || "-");
+	$("#info-budget-req-form-no").text(pr.BUDGET_REQ_FORM_NO || "-");
 	$("#info-purpose").text(pr.PURPOSE);
 	$("#info-qt-no").text(pr.QUOTATION_NO);
 	$("#info-qt-valid").text(pr.QUOTATION_VALID_TO);
-	$("#info-vendor").text(`${pr.VENDOR_CODE} ${pr.VENDOR_NAME || ""}`);
+	const distinctVendors = Array.from(
+		new Set(
+			(pr.items || [])
+				.map((it) => String(it.VENDOR_CODE || pr.VENDOR_CODE || "").trim())
+				.filter(Boolean),
+		),
+	);
+	$("#info-vendor").text(
+		distinctVendors.length > 1
+			? `MULTI-VENDOR (${distinctVendors.length}): ${distinctVendors.join(", ")}`
+			: `${pr.VENDOR_CODE} ${pr.VENDOR_NAME || ""}`,
+	);
 	$("#info-total-thb").text(formatMoney(pr.TOTAL_AMOUNT_THB));
 
 	if (pr.quotation?.DOCUMENT_URL) {
@@ -113,6 +176,7 @@ function renderDetail(res) {
 						<div class="font-mono font-semibold text-primary">${escapeHtml(it.SKU_SNAPSHOT)}</div>
 						<div class="text-xs text-mute">${escapeHtml(it.PRODUCT_NAME_SNAPSHOT)}</div>
 					</td>
+					<td class="font-mono text-xs text-primary">${escapeHtml(it.VENDOR_CODE || pr.VENDOR_CODE || "-")}</td>
 					<td class="text-right font-mono">${Number(it.QUANTITY)}</td>
 					<td class="font-mono">${escapeHtml(it.UNIT_CODE)}</td>
 					<td class="text-right font-mono">${formatMoney(it.UNIT_PRICE)} ${escapeHtml(it.CURRENCY_CODE)}</td>
@@ -187,10 +251,31 @@ async function loadDetail() {
 	}
 }
 
-$(function () {
+$(async function () {
+	if (window.appReady) {
+		await window.appReady;
+	}
+	try {
+		const u = await currentUser();
+		userCtx.empno = String(u?.empno || u?.info?.SEMPNO || "").trim();
+		userCtx.deptCode = String(u?.info?.SDEPCODE || "").trim();
+		userCtx.divCode = String(u?.info?.SDIVCODE || "").trim();
+	} catch {
+		userCtx.empno = String(getCurrentEmpno() || "").trim();
+	}
 	loadDetail();
 
 	$(document).on("click", "#btn-detail-submit", async () => {
+		const pr = detailData?.pr;
+		if (
+			Number(pr?.TOTAL_AMOUNT_THB || 0) >= 100000 &&
+			!String(pr?.BUDGET_REQ_FORM_NO || "").trim()
+		) {
+			showErrorMessage(
+				"ยอดเงินรวมตั้งแต่ 100,000 บาทขึ้นไป กรุณากด Edit PR เพื่อระบุเลขที่ Budget Requisition Form ก่อนส่งอนุมัติ",
+			);
+			return;
+		}
 		const confirmed = await showConfirm("Submit this PR for 3-group approval?");
 		if (!confirmed) return;
 		showLoader({ show: true });

@@ -5,7 +5,7 @@
         {{-- Section 0: Breadcrumb --}}
         @include('layouts/breadcrumb')
 
-        {{-- Budget Module Shell Bar (5-Section Nav + Mock Role Switcher) --}}
+        {{-- Budget Module Shell Bar (5-Section Nav) --}}
         @include('Budget/shared/shell-bar')
 
         {{-- Access Denied Guard --}}

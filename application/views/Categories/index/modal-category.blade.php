@@ -30,13 +30,23 @@
 
             <fieldset class="fieldset">
                 <label for="cat-modal-parent" class="label text-sm font-semibold text-primary">
-                    Parent Category
+                    Parent Category <span id="cat-modal-parent-req" class="text-error hidden">*</span>
                 </label>
                 <select id="cat-modal-parent" name="PARENT_ID" class="select select-sm select-bordered w-full text-sm">
                     <option value="">-- Root Category (No Parent) --</option>
                 </select>
-                <p class="text-xs text-mute mt-1">
+                <p id="cat-modal-parent-help" class="text-xs text-mute mt-1">
                     Leave empty to create a top-level root category. Circular parent references are blocked automatically.
+                </p>
+            </fieldset>
+
+            <fieldset class="fieldset category-root-only">
+                <label for="cat-modal-owners" class="label text-sm font-semibold text-primary">
+                    Owners (หน่วยงานเจ้าของหมวด)
+                </label>
+                <select id="cat-modal-owners" name="OWNERS" multiple class="select select-sm select-bordered w-full text-sm"></select>
+                <p class="text-xs text-mute mt-1">
+                    เลือก <strong>ALL</strong> สำหรับหมวดกลาง หรือเลือก Division / Department / Section ที่เป็นเจ้าของ (เว้นว่างในหมวดย่อยเพื่อสืบทอดจากหมวดแม่)
                 </p>
             </fieldset>
 

@@ -13,6 +13,7 @@ import { initSelect2 } from "../../select2.js";
 select2();
 
 let modalOrg = null;
+let modalParent = null;
 let onSavedCb = null;
 
 function getDialog() {
@@ -49,6 +50,7 @@ function syncPoolOwnerVisibility() {
  */
 export async function openCategoryModal({ mode, node = null, parent = null, user, org, onSaved }) {
 	modalOrg = org;
+	modalParent = parent;
 	onSavedCb = onSaved;
 
 	// Guardrail: Warn & confirm before converting a Leaf node with existing budget lines into a parent
@@ -163,7 +165,15 @@ export function bindCategoryModalEvents() {
 			try {
 				const dto = id
 					? { id, name, poolOwnerCostCenterId }
-					: { parentId, code: parentId ? undefined : code, name, scope, poolOwnerCostCenterId, confirmConvertLeaf };
+					: {
+							parentId,
+							mainTypeCode: modalParent?.mainTypeCode,
+							code: parentId ? undefined : code,
+							name,
+							scope,
+							poolOwnerCostCenterId,
+							confirmConvertLeaf,
+						};
 				await saveCategory(dto);
 				closeModal();
 				showMessage(id ? "Category updated." : "Category created.", "success");

@@ -1,6 +1,6 @@
 /**
- * Phase 10 Report 4: Cash Flow / Payment Plan Report (/budget/reports/cash-flow)
- * Restricted to ACCOUNTING, MANAGEMENT, ADMIN.
+ * Cash Flow / Payment Plan Report (/budget/reports/cash-flow)
+ * Consumes `GET /budget/reports/cash-flow` (`monthlyForecast`, `byOrganization`, `byGlAccount`).
  */
 import "@amec/webasset/css/dataTable.min.css";
 import { ChartManager } from "@amec/webasset/apexCharts";
@@ -24,46 +24,62 @@ function groupLabel(field, key) {
 	return key || "Unmapped GL";
 }
 
-function buildMatrix(resp, field) {
+function buildViewModel(resp, field) {
 	const fy = resp.fiscalYear;
-	const map = new Map();
 	const currentFyMonthly = Array(12).fill(0);
-	const priorSpillMonthly = Array(12).fill(0);
+	const nextFySpillMonthly = Array(12).fill(0);
 	let nextFySpillTotal = 0;
 
-	resp.rows.forEach((r) => {
-		const isCurrentFy = r.paymentFiscalYear === fy;
-		const isNextFy = r.paymentFiscalYear === fy + 1 && r.usageFiscalYear === fy;
-		if (!isCurrentFy && !isNextFy) return;
-
-		if (isCurrentFy && !r.pending) {
-			if (r.spillover) priorSpillMonthly[r.paymentFiscalMonth - 1] += r.amount;
-			else currentFyMonthly[r.paymentFiscalMonth - 1] += r.amount;
+	(resp.monthlyForecast || []).forEach((b) => {
+		const idx = Number(b.paymentFiscalMonth) - 1;
+		const amt = Number(b.approvedAmountThb) || 0;
+		if (Number(b.paymentFiscalYear) === fy && idx >= 0 && idx < 12) {
+			currentFyMonthly[idx] += amt;
+		} else if (Number(b.paymentFiscalYear) > fy) {
+			nextFySpillTotal += amt;
+			if (idx >= 0 && idx < 12) nextFySpillMonthly[idx] += amt;
 		}
-		if (isNextFy && !r.pending) nextFySpillTotal += r.amount;
-
-		const keyVal = r[field] || "UNMAPPED";
-		const k = `${keyVal}|${r.pending ? "P" : "A"}`;
-		const g = map.get(k) || {
-			groupKey: keyVal,
-			groupLabel: groupLabel(field, keyVal),
-			pending: Boolean(r.pending),
-			months: Array(12).fill(0),
-			nextSpill: 0,
-		};
-		if (isCurrentFy) g.months[r.paymentFiscalMonth - 1] += r.amount;
-		else if (isNextFy) g.nextSpill += r.amount;
-		map.set(k, g);
 	});
 
-	const groups = [...map.values()].map((g) => ({ ...g, total: sum(g.months) + g.nextSpill }));
-	return { groups, currentFyMonthly, priorSpillMonthly, nextFySpillTotal };
+	const rawGroups =
+		field === "glAccountCode"
+			? (resp.byGlAccount || []).map((g) => ({
+					groupKey: g.glAccountCode || "UNMAPPED",
+					groupLabel: groupLabel(field, g.glAccountCode || "UNMAPPED"),
+					pending: Boolean(g.isPendingApproval),
+					total: Number(g.totalPaymentAmountThb) || 0,
+				}))
+			: (resp.byOrganization || []).map((g) => ({
+					groupKey: g.deptId || g.costCenterId || "OTHER",
+					groupLabel: groupLabel(field, g.deptId || g.costCenterId || "OTHER"),
+					pending: Boolean(g.isPendingApproval),
+					total: Number(g.totalPaymentAmountThb) || 0,
+				}));
+
+	// Merge rows sharing the same groupKey + pending flag
+	const merged = new Map();
+	rawGroups.forEach((g) => {
+		const k = `${g.groupKey}|${g.pending ? "P" : "A"}`;
+		const prev = merged.get(k);
+		if (prev) {
+			prev.total += g.total;
+		} else {
+			merged.set(k, { ...g, months: Array(12).fill(0), nextSpill: 0 });
+		}
+	});
+
+	return {
+		groups: [...merged.values()],
+		currentFyMonthly,
+		nextFySpillMonthly,
+		nextFySpillTotal,
+	};
 }
 
 async function renderView(resp) {
 	const field = $("#cf-group-by").val() || "deptId";
-	const { groups, currentFyMonthly, priorSpillMonthly, nextFySpillTotal } = buildMatrix(resp, field);
-	const totalOutflow = sum(currentFyMonthly) + sum(priorSpillMonthly);
+	const { groups, currentFyMonthly, nextFySpillMonthly, nextFySpillTotal } = buildViewModel(resp, field);
+	const totalOutflow = sum(currentFyMonthly);
 
 	$("#cf-row-count").text(groups.length);
 	$("#cf-summary-badge").text(
@@ -76,7 +92,7 @@ async function renderView(resp) {
 			chart: { type: "bar", stacked: true, height: 300, toolbar: { show: false }, fontFamily: "inherit" },
 			series: [
 				{ name: `FY${resp.fiscalYear} Scheduled Outflow`, data: currentFyMonthly },
-				{ name: `Prior-FY (${resp.fiscalYear - 1}) Spillover`, data: priorSpillMonthly },
+				{ name: `Next-FY (${resp.fiscalYear + 1}) Spillover`, data: nextFySpillMonthly },
 			],
 			colors: ["#1a1a1a", "#0038ff"],
 			plotOptions: { bar: { columnWidth: "55%", borderRadius: 0, dataLabels: { total: { enabled: false } } } },
@@ -130,7 +146,7 @@ async function loadReport(params = getReportFilterParams()) {
 async function handleExport() {
 	if (!lastResp) return;
 	const field = $("#cf-group-by").val() || "deptId";
-	const { groups } = buildMatrix(lastResp, field);
+	const { groups } = buildViewModel(lastResp, field);
 	await exportReportToExcel({
 		filename: `Cash_Flow_Forecast_FY${lastResp.fiscalYear}_${field}`,
 		sheetName: "Cash_Flow",
