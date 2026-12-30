@@ -79,15 +79,15 @@ export async function renderReceivingTable(rows = []) {
 					const net = Number(row.NET_GOOD_QTY ?? row.QTY ?? 0);
 					const formBase = (process.env.FORM_URL || "/form").replace(/\/$/, "");
 					const claimUrl = row.OPEN_CLAIM_ID
-						? `${formBase}/qaform/QC-SCL/form/main?claimId=${encodeURIComponent(row.OPEN_CLAIM_ID)}`
-						: `${formBase}/qaform/QC-SCL/form/main?ordId=${encodeURIComponent(row.ORD_ID || "")}&poNo=${encodeURIComponent(row.PO_NO || "")}`;
+						? `${formBase}/qaform/QA-SCL/form/main?claimId=${encodeURIComponent(row.OPEN_CLAIM_ID)}`
+						: `${formBase}/qaform/QA-SCL/form/main?ordId=${encodeURIComponent(row.ORD_ID || "")}&poNo=${encodeURIComponent(row.PO_NO || "")}`;
 					if (rej > 0 || row.OPEN_CLAIM_SCL_NO) {
 						return `<div class="text-error font-bold text-nowrap">-${escapeHtml(formatQty(rej, row.UNIT || ""))}</div>
 							<div class="text-xs text-primary text-nowrap">Good: ${escapeHtml(formatQty(net, row.UNIT || ""))}</div>
 							${row.OPEN_CLAIM_SCL_NO ? `<a href="${claimUrl}" target="_blank" class="badge badge-sm badge-error text-white font-mono mt-0.5 hover:underline">${escapeHtml(row.OPEN_CLAIM_SCL_NO)}</a>` : ""}`;
 					}
 					return `<div class="text-success text-nowrap">Good: ${escapeHtml(formatQty(net, row.UNIT || ""))}</div>
-						<a href="${claimUrl}" target="_blank" class="text-xs text-mute hover:text-primary underline">+ QC-SCL</a>`;
+						<a href="${claimUrl}" target="_blank" class="text-xs text-mute hover:text-primary underline">+ QA-SCL</a>`;
 				},
 			},
 			{

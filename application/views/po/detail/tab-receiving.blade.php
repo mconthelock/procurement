@@ -89,25 +89,25 @@
         </div>
     </div>
 
-    <!-- QC Claim Slips (QC-SCL) & Vendor Response -->
+    <!-- QC Claim Slips (QA-SCL) & Vendor Response -->
     <div class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-bold text-primary flex items-center gap-2">
                 <span class="material-symbols-outlined text-[18px] text-error">report_problem</span>
-                <span>Quality Claim Slips (QC-SCL) &amp; Vendor Response</span>
+                <span>Quality Claim Slips (QA-SCL) &amp; Vendor Response</span>
                 <span class="badge badge-sm badge-ghost font-mono" id="detail-claims-count">0</span>
             </h3>
-            <a id="btn-po-open-qcscl" href="#" target="_blank"
+            <a id="btn-po-open-qascl" href="#" target="_blank"
                 class="btn btn-sm btn-outline border-error text-error gap-1">
                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                <span>Create QC-SCL Claim Slip</span>
+                <span>Create QA-SCL Claim Slip</span>
             </a>
         </div>
         <div class="overflow-x-auto border border-base-300">
             <table class="table table-sm w-full border-collapse text-left">
                 <thead>
                     <tr class="bg-primary text-white text-xs uppercase tracking-wider">
-                        <th>QC-SCL No.</th>
+                        <th>QA-SCL No.</th>
                         <th>SCM Claim #</th>
                         <th>Status</th>
                         <th>Vendor Response</th>
@@ -119,7 +119,7 @@
                 </thead>
                     <tbody id="detail-claims-tbody" class="divide-y divide-base-200 text-sm">
                     <tr>
-                        <td colspan="8" class="text-center text-mute py-4">No QC-SCL claims recorded for this PO.</td>
+                        <td colspan="8" class="text-center text-mute py-4">No QA-SCL claims recorded for this PO.</td>
                     </tr>
                 </tbody>
             </table>
@@ -140,7 +140,7 @@
                 <thead>
                     <tr class="bg-primary text-white text-xs uppercase tracking-wider">
                         <th>PUR-DBN No.</th>
-                        <th>Linked QC-SCL</th>
+                        <th>Linked QA-SCL</th>
                         <th>Status</th>
                         <th class="text-right">Reduced Qty</th>
                         <th class="po-price-only text-right">Total Amount</th>

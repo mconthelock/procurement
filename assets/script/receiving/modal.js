@@ -47,7 +47,7 @@ export function openReceivingDetailModal(detailRes, claims = []) {
 	const poTarget = tx.ORD_ID || tx.PO_NO;
 	$("#rcv-md-po-link").attr("href", getPoDetailUrl(poTarget));
 
-	// 3D.1: แสดงปุ่ม Create Debit Note (PUR-DBN) เฉพาะสิทธิ์ debit_note:write เมื่อ QC-SCL มีสถานะ WAITING_DEBIT_NOTE
+	// 3D.1: แสดงปุ่ม Create Debit Note (PUR-DBN) เฉพาะสิทธิ์ debit_note:write เมื่อ QA-SCL มีสถานะ WAITING_DEBIT_NOTE
 	const waitingDbnClaim = (Array.isArray(claims) ? claims : []).find(
 		(c) => c.STATUS === "WAITING_DEBIT_NOTE",
 	);

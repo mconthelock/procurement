@@ -87,13 +87,13 @@
         </div>
     </div>
 
-    <!-- KPI 5: QC Claim Open (QC-SCL) -->
+    <!-- KPI 5: QC Claim Open (QA-SCL) -->
     <div
         class="card bg-base-100 p-4 shadow-sm relative flex flex-col justify-between border border-base-300 border-t-4 border-t-error">
         <div>
             <div class="flex items-center justify-between text-mute text-xs">
                 <span class="uppercase tracking-wider font-bold">QC Claim Open</span>
-                <span class="badge badge-sm badge-error font-mono font-bold text-white">QC-SCL</span>
+                <span class="badge badge-sm badge-error font-mono font-bold text-white">QA-SCL</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
                 <div class="text-2xl font-bold text-error">

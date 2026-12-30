@@ -1,4 +1,4 @@
-# Master Implementation Roadmap — WH Receiving Hub, `QC-SCL`, `PUR-DBN` & PO 100% Auto-Close
+# Master Implementation Roadmap — WH Receiving Hub, `QA-SCL`, `PUR-DBN` & PO 100% Auto-Close
 
 > **วิธีใช้งานเอกสารนี้ข้าม Chat (ประหยัด Token):**
 > - แผนงานนี้แบ่งเป็น **Phase ย่อยตาม Project/Layer** (แยก Backend / Frontend / แยกแต่ละ Repo ชัดเจน) เพื่อให้สามารถเปิด **Chat ใหม่สำหรับแต่ละ Phase** ได้ทันที
@@ -17,10 +17,10 @@
 | **1C** | `procurement` หน้า WH Receiving Summary (`/receiving`) | `procurement` | Frontend | Phase 1B | ✅ Done (2026-12-29) |
 | **1D** | `procurement` อัปเดตหน้า PO Detail (Tab WH Receiving) | `procurement` | Frontend | Phase 1B | ✅ Done (2026-12-29) |
 | **2A** | `backend-scm` Internal Claim APIs (`CLAIM_MAIN` / `CLAIM_ITEM`) | `backend-scm` | Backend | Phase 0 | ✅ Done (2026-12-30) |
-| **2B** | `api` โมดูล `QC-SCL` + Flow Hook เชื่อม SCM & หักยอด Reject | `api` | Backend | Phase 1B, 2A | ✅ Done (2026-12-30) |
-| **2C** | `form` หน้าจอ Webform `QC-SCL` (Claim Slip) | `form` | Frontend | Phase 2B | ✅ Done (2026-12-30) |
-| **2D** | `scm` ปรับ Vendor Portal ให้รับ `QC-SCL` และ Callback ผลตอบกลับ | `scm` | Frontend/Portal | Phase 2A, 2B | ✅ Done (2026-12-30) |
-| **2E** | `procurement` แสดงสถานะ `QC-SCL` ใน `/receiving` และ PO Detail | `procurement` | Frontend | Phase 1C, 1D, 2B | ✅ Done (2026-12-30) |
+| **2B** | `api` โมดูล `QA-SCL` + Flow Hook เชื่อม SCM & หักยอด Reject | `api` | Backend | Phase 1B, 2A | ✅ Done (2026-12-30) |
+| **2C** | `form` หน้าจอ Webform `QA-SCL` (Claim Slip) | `form` | Frontend | Phase 2B | ✅ Done (2026-12-30) |
+| **2D** | `scm` ปรับ Vendor Portal ให้รับ `QA-SCL` และ Callback ผลตอบกลับ | `scm` | Frontend/Portal | Phase 2A, 2B | ✅ Done (2026-12-30) |
+| **2E** | `procurement` แสดงสถานะ `QA-SCL` ใน `/receiving` และ PO Detail | `procurement` | Frontend | Phase 1C, 1D, 2B | ✅ Done (2026-12-30) |
 | **3A** | `backend-scm` Internal PO Qty Adjust API (`/debit-note-adjust`) | `backend-scm` | Backend | Phase 1A | ✅ Done (2026-12-30) |
 | **3B** | `api` โมดูล `PUR-DBN` + Flow Hook แจ้งบัญชี + ลดยอด PO + ปิด PO | `api` | Backend | Phase 2B, 3A | ✅ Done (2026-12-30) |
 | **3C** | `form` หน้าจอ Webform `PUR-DBN` (Debit Note) | `form` | Frontend | Phase 3B | ✅ Done (2026-12-30) |
@@ -32,9 +32,9 @@
 
 ## กติกาทางธุรกิจหลัก (อ้างอิงทุก Phase — ห้ามเปลี่ยนโดยไม่ตกลง)
 
-1. **ปิดจบ PO เฉพาะรับสินค้าดีครบ 100% เท่านั้น:** ไม่มี Short Close แบบข้ามขั้นตอน — ทุก Active Line (`ORDD_CANCEL = 0`) ต้องมี `NetGoodQty == ORDD_QTY` และไม่มี `QC-SCL` ค้างปิด
+1. **ปิดจบ PO เฉพาะรับสินค้าดีครบ 100% เท่านั้น:** ไม่มี Short Close แบบข้ามขั้นตอน — ทุก Active Line (`ORDD_CANCEL = 0`) ต้องมี `NetGoodQty == ORDD_QTY` และไม่มี `QA-SCL` ค้างปิด
 2. **AS400 (`AMECMFG.ITH`) ใช้ `TTYPE = 'P'` และเก็บสำเนาถาวรแบบ Append-Only:** ห้ามตีความว่าแถวที่หายจาก `ITH` (เพราะ AS400 Purge) คือการลบ/ยกเลิก — จะหักยอดคืนเฉพาะเมื่อมี `TQTY < 0` ส่งมาจริงเท่านั้น
-3. **2 เส้นทางของเสีย (`QC-SCL`):**
+3. **2 เส้นทางของเสีย (`QA-SCL`):**
    - **Replacement:** PO คง `ORDD_QTY` เดิม → รอรับของทดแทนจน `NetGoodQty = 100%` → Auto-Close PO
    - **Debit Note:** `PUR` ออกฟอร์ม **`PUR-DBN`** → Approve + แจ้ง `ACC` → ลด `ORDD_QTY` ใน PO → ยอดรับดีครบ 100% ของยอดใหม่ → Auto-Close PO
 4. **การซ่อนราคา:** กลุ่ม `wh`, `usr`, `viw` ไม่เห็นราคา/มูลค่า PO (คุมด้วย `.po-price-only` และสิทธิ์ `po:read_price`)
@@ -59,7 +59,7 @@
   - `PURSYS.QC_CLAIM_SLIPS` + `PURSYS.QC_CLAIM_SLIP_ITEMS` (ผูก `WF_FORM_KEY` ↔ `SCM.CLAIM_MAIN.MAIN_CSID`)
   - `PURSYS.PUR_DEBIT_NOTES` + `PURSYS.PUR_DEBIT_NOTE_ITEMS` (ผูก `WF_FORM_KEY` ↔ `SCL_NO` ↔ `ORD_ID`)
 - [x] **0.3 ลงทะเบียน Webform Master (`WEBFORM.FORMMST` / `FLOWMST`):** *(2026-12-29 — สร้าง `api/sql/pursys/phase0-webform-rbac-seed.sql` และรันลง `webform` แล้ว)*
-  - สร้าง Form Master **`QC-SCL`** (`NNO=28`, `VORGNO='000401'`, `CYEAR='26'`) + กำหนดสายอนุมัติ (QCR → QCI/QCE `51` → QCM `04` → PUR `75`)
+  - สร้าง Form Master **`QA-SCL`** (`NNO=28`, `VORGNO='000401'`, `CYEAR='26'`) + กำหนดสายอนุมัติ (QCR → QCI/QCE `51` → QCM `04` → PUR `75`)
   - สร้าง Form Master **`PUR-DBN`** (`NNO=29`, `VORGNO='090601'`, `CYEAR='26'`) + กำหนดสายอนุมัติ (PUR → PUR SEM `06` → PUR DEM `04` → ACC `21`)
 - [x] **0.4 ตั้งค่าเมนูและ RBAC ใน `itadmin` + อัปเดต `permissions-checksheet.md`:** *(2026-12-29 — รันลง `docinv` `PROGRAM=35` และอัปเดต `procurement/docs/permissions-checksheet.md` แล้ว)*
   - เพิ่มเมนู `nav-receiving` (`/receiving`, `MENU_ID=644` ใต้ `Goods receive` `624`) ใน `APP_MENU` / `APP_MENU_USERS`
@@ -85,7 +85,7 @@
   - ตรวจสอบเงื่อนไขเข้มงวดฝั่ง Server: ทุก Active Line (`ORDD_CANCEL = 0`) ต้องมี `ORDD_RECEIVED_QTY >= ORDD_QTY` (100%)
   - อัปเดต `ORDERS.ORD_STATUS = 6`, `ORD_CLOSED = 1`, `CLOSED_AT`, `CLOSED_BY`
   - เขียน PO Audit Log (`PO_AUTO_CLOSED` พร้อมระบุ `sourceSystem` และเลขเอกสารล่าสุด)
-- [x] **1A.3** สร้าง `POST /api/v1/internal/orders/:id/reopen` (สำหรับกรณีมี Reverse Tx `TQTY < 0` หรือมี `QC-SCL` Reject ใหม่หลังปิด)
+- [x] **1A.3** สร้าง `POST /api/v1/internal/orders/:id/reopen` (สำหรับกรณีมี Reverse Tx `TQTY < 0` หรือมี `QA-SCL` Reject ใหม่หลังปิด)
   - อนุญาต Reopen เฉพาะ PO ที่ปิดด้วย `AUTO_CLOSE` กลับเป็น `PARTIAL_SHIPPED (4)` + Audit Log `PO_REOPENED`
 - [x] **1A.4** เขียน Unit / Integration Test ครอบคลุมครบ 100%, Partial, และ Idempotent retry
 
@@ -109,7 +109,7 @@
   - `interfaces/receiving-source-adapter.interface.ts` (`NormalizedReceivingTx` + `IReceivingSourceAdapter`)
   - `adapters/as400-ith.adapter.ts` (แปลง `ITH` → `NormalizedReceivingTx`, สร้าง Composite Key `${TSEQ}_${TTDTE}_${TPROD}_${TREF}`, ไม่ลบแถวเมื่อหายจาก `ITH`, จับคู่ PO Line แบบ FIFO ตาม `DUE_DATE`/`PO_LINE_NO`)
   - `receiving-ingestion.service.ts` (Idempotent Upsert + Enrich `PR_NO` / `DEPT_CODE` / `REQUESTER_EMPNO` จาก `PURCHASE_REQUISITIONS` + เรียก `PoFulfillmentService`)
-  - `po-fulfillment.service.ts` (คำนวณ `NetGoodQty = TotalReceived - OpenRejectQty`, Sync ไป `backend-scm` `/receive-sync`, ถ้าครบ 100% ทุก Active Line และไม่มี `QC-SCL` ค้าง → เรียก `/close`)
+  - `po-fulfillment.service.ts` (คำนวณ `NetGoodQty = TotalReceived - OpenRejectQty`, Sync ไป `backend-scm` `/receive-sync`, ถ้าครบ 100% ทุก Active Line และไม่มี `QA-SCL` ค้าง → เรียก `/close`)
   - `as400-sync.scheduler.ts` (Cron ทุก 10–15 นาที + Sync Health Check แจ้งเตือนเมื่อค้างเกิน 2 ชม.)
 - [x] **1B.4 Controllers & Endpoints (`src/pursys/receiving/receiving.controller.ts` & `orders.controller.ts`):**
   - `POST /pursys/receiving/search` (กรองตามวันที่, Source, Warehouse, Handover Status, PO Status, `DEPT_CODE` scope, keyword)
@@ -177,27 +177,27 @@
 
 ### Checklist
 - [x] **2A.1** `GET /api/v1/internal/claims/masters` — คืนค่า `CLAIM_TROUBLE`, `CLAIM_MODEL`, `CLAIM_AMEC_OPINION`, `CLAIM_DOCUMENT_STATUS`
-- [x] **2A.2** `POST /api/v1/internal/claims` — รับ Claim ที่อนุมัติจาก `QC-SCL` มาสร้าง/อัปเดต `CLAIM_MAIN` + `CLAIM_ITEM` + `CLAIM_ATTACHED_FILE` ด้วย `DOCUMENT_STATUS = 10` (Issued to Vendor) พร้อมแจ้งเตือน Vendor และคืน `{ mainCsId, mainCsNum }`
+- [x] **2A.2** `POST /api/v1/internal/claims` — รับ Claim ที่อนุมัติจาก `QA-SCL` มาสร้าง/อัปเดต `CLAIM_MAIN` + `CLAIM_ITEM` + `CLAIM_ATTACHED_FILE` ด้วย `DOCUMENT_STATUS = 10` (Issued to Vendor) พร้อมแจ้งเตือน Vendor และคืน `{ mainCsId, mainCsNum }`
 - [x] **2A.3** `GET /api/v1/internal/claims/:mainCsId` และ `GET /api/v1/internal/orders/:id/claims` — คืนรายละเอียด Claim + Vendor Response (`MAIN_SUPPLIER_STATUS`, `MAIN_REPLACEMENT_DATE`, `MAIN_CAUSE_TROUBLE`, `MAIN_PREVENTIVE_MEASURES`)
 - [x] **2A.4** `POST /api/v1/internal/claims/:mainCsId/close` — ปิดสถานะ Claim เมื่อรับของ Replacement ครบหรือเมื่อ `PUR-DBN` อนุมัติแล้ว
 
 ---
 
-## Phase 2B — `api` โมดูล `QC-SCL` + Flow Hook เชื่อม SCM & หักยอด Reject
+## Phase 2B — `api` โมดูล `QA-SCL` + Flow Hook เชื่อม SCM & หักยอด Reject
 
 - **Repo:** `/Users/onthelock/my/php/src/api` *(Backend — NestJS)*
 - **Dependencies:** Phase 1B, Phase 2A
-- **เป้าหมาย:** สร้าง Backend + Flow Hook ของฟอร์ม `QC-SCL` (ตามรูปแบบ `PUR-VUSR`) พร้อมเชื่อมหักยอด Reject ใน `PoFulfillmentService`
+- **เป้าหมาย:** สร้าง Backend + Flow Hook ของฟอร์ม `QA-SCL` (ตามรูปแบบ `PUR-VUSR`) พร้อมเชื่อมหักยอด Reject ใน `PoFulfillmentService`
 
 ### Checklist
 - [x] **2B.1 Entities:**
   - `src/common/Entities/pursys/table/QC_CLAIM_SLIPS.entity.ts`
   - `src/common/Entities/pursys/table/QC_CLAIM_SLIP_ITEMS.entity.ts`
-- [x] **2B.2 Module `src/pursys/claims/` (หรือ `src/webform/qaform/qc-scl/`):**
+- [x] **2B.2 Module `src/pursys/claims/` (หรือ `src/webform/qaform/qa-scl/`):**
   - `claims.repository.ts` (extends `BaseRepository` บน `mitsuConnection`)
   - `scm-claims-client.service.ts` (เรียก `backend-scm` `/api/v1/internal/claims/*`)
-  - `qc-scl-flow-hook.service.ts`:
-    - เมื่อ `QC-SCL` **Final Approved** → Publish ลง `CLAIM_MAIN`/`CLAIM_ITEM` ใน SCM + บันทึก `MAIN_CSID`/`MAIN_CSNUM` + เรียก `PoFulfillmentService.recalculate(ordId)` เพื่อหัก `REJECT_QTY` ออกจาก `NetGoodQty` ทันที
+  - `qa-scl-flow-hook.service.ts`:
+    - เมื่อ `QA-SCL` **Final Approved** → Publish ลง `CLAIM_MAIN`/`CLAIM_ITEM` ใน SCM + บันทึก `MAIN_CSID`/`MAIN_CSNUM` + เรียก `PoFulfillmentService.recalculate(ordId)` เพื่อหัก `REJECT_QTY` ออกจาก `NetGoodQty` ทันที
   - `POST /pursys/claims/scm-vendor-response` — รับ Callback/Sync เมื่อ Vendor ตอบกลับบน SCM (`REPLACEMENT` vs `DEBIT_NOTE`) → อัปเดตสถานะ `QC_CLAIM_SLIPS` เป็น `WAITING_REPLACEMENT` หรือ `WAITING_DEBIT_NOTE`
 - [x] **2B.3 Unit Tests (`test/pursys/claims/`):**
   - ทดสอบ Flow Hook publish ไป SCM + หัก `NetGoodQty` (กัน Auto-Close PO)
@@ -205,42 +205,42 @@
 
 ---
 
-## Phase 2C — `form` หน้าจอ Webform `QC-SCL` (Claim Slip)
+## Phase 2C — `form` หน้าจอ Webform `QA-SCL` (Claim Slip)
 
 - **Repo:** `/Users/onthelock/my/php/src/form` *(Frontend — Webform)*
 - **Dependencies:** Phase 2B
-- **เป้าหมาย:** สร้างหน้าจอฟอร์ม `QC-SCL` ตามรูปแบบ `PUR-VUSR` ให้แผนก QC สร้างและอนุมัติใบแจ้งเคลมของเสียภายในระบบ Webform
+- **เป้าหมาย:** สร้างหน้าจอฟอร์ม `QA-SCL` ตามรูปแบบ `PUR-VUSR` ให้แผนก QC สร้างและอนุมัติใบแจ้งเคลมของเสียภายในระบบ Webform
 
 ### Checklist
-- [x] **2C.1** สร้าง Controller `application/controllers/qaform/QC-SCL/form.php` (pattern เดียวกับ `PUR-VUSR/form.php`)
-- [x] **2C.2** สร้าง Blade Views `application/views/qaform/QC-SCL/` (Header, PO/Invoice Lookup, ตารางเลือก Line Item & กรอก `REJECT_QTY` + `CLAIM_TROUBLE` + `CLAIM_MODEL` + `AMEC_OPINION`, แนบรูปถ่ายของเสีย, ส่วนแสดง Vendor 8D Response Read-Only จาก SCM)
+- [x] **2C.1** สร้าง Controller `application/controllers/qaform/QA-SCL/form.php` (pattern เดียวกับ `PUR-VUSR/form.php`)
+- [x] **2C.2** สร้าง Blade Views `application/views/qaform/QA-SCL/` (Header, PO/Invoice Lookup, ตารางเลือก Line Item & กรอก `REJECT_QTY` + `CLAIM_TROUBLE` + `CLAIM_MODEL` + `AMEC_OPINION`, แนบรูปถ่ายของเสีย, ส่วนแสดง Vendor 8D Response Read-Only จาก SCM)
 - [x] **2C.3** สร้าง JS scripts สำหรับโหลด PO/Receiving, Validate `REJECT_QTY <= RECEIVED_QTY`, บันทึก Draft/Submit และแสดงสถานะ Flow อนุมัติ
 - [x] **2C.4** Build assets ใน `form` (`npm run build`) และทดสอบเปิด/อนุมัติฟอร์มครบ Flow
 
 ---
 
-## Phase 2D — `scm` ปรับ Vendor Portal ให้รับ `QC-SCL` และ Callback ผลตอบกลับ
+## Phase 2D — `scm` ปรับ Vendor Portal ให้รับ `QA-SCL` และ Callback ผลตอบกลับ
 
 - **Repo:** `/Users/onthelock/my/php/src/scm` *(Frontend / Supplier Portal)*
 - **Dependencies:** Phase 2A, Phase 2B
-- **เป้าหมาย:** ใช้หน้าจอ Claim ฝั่ง Vendor ที่มีอยู่เดิมใน `scm` ร่วมกับ `QC-SCL` และส่งผลตอบกลับของ Vendor กลับมาที่ `api`
+- **เป้าหมาย:** ใช้หน้าจอ Claim ฝั่ง Vendor ที่มีอยู่เดิมใน `scm` ร่วมกับ `QA-SCL` และส่งผลตอบกลับของ Vendor กลับมาที่ `api`
 
 ### Checklist
-- [x] **2D.1** ตรวจสอบหน้าจอ Vendor Claim (`claim/index`, `claim/order/detail`) ให้แสดงรายการที่ Publish มาจาก `QC-SCL` (`DOCUMENT_STATUS = 10`) ได้ครบถ้วน (รวม `CLAIM_ITEM` และ `CLAIM_ATTACHED_FILE`)
-- [x] **2D.2** ปิด/ซ่อนปุ่มสร้าง Claim และปุ่มอนุมัติภายใน AMEC แบบเก่าใน `scm` (ให้ Internal User กดลิงก์ไปสร้าง/อนุมัติผ่าน Webform `QC-SCL` แทน เพื่อไม่ให้เกิด 2 ช่องทางซ้ำซ้อน)
+- [x] **2D.1** ตรวจสอบหน้าจอ Vendor Claim (`claim/index`, `claim/order/detail`) ให้แสดงรายการที่ Publish มาจาก `QA-SCL` (`DOCUMENT_STATUS = 10`) ได้ครบถ้วน (รวม `CLAIM_ITEM` และ `CLAIM_ATTACHED_FILE`)
+- [x] **2D.2** ปิด/ซ่อนปุ่มสร้าง Claim และปุ่มอนุมัติภายใน AMEC แบบเก่าใน `scm` (ให้ Internal User กดลิงก์ไปสร้าง/อนุมัติผ่าน Webform `QA-SCL` แทน เพื่อไม่ให้เกิด 2 ช่องทางซ้ำซ้อน)
 - [x] **2D.3** อัปเดต `vendorApprove` (หรือย้ายผ่าน `backend-scm`) ให้ยิง Webhook/Callback ไปยัง `POST /pursys/claims/scm-vendor-response` ทันทีที่ Vendor กด Accept/Reject พร้อมระบุ `REPLACEMENT` (`MAIN_REPLACEMENT_DATE`) หรือ `DEBIT_NOTE`
 
 ---
 
-## Phase 2E — `procurement` แสดงสถานะ `QC-SCL` ใน `/receiving` และ PO Detail
+## Phase 2E — `procurement` แสดงสถานะ `QA-SCL` ใน `/receiving` และ PO Detail
 
 - **Repo:** `/Users/onthelock/my/php/src/procurement` *(Frontend)*
 - **Dependencies:** Phase 1C, Phase 1D, Phase 2B
-- **เป้าหมาย:** ให้ Purchaser และ User เห็นยอด `QC Reject` และสถานะ `QC-SCL` / ผลตอบกลับจาก Vendor ได้ในที่เดียว
+- **เป้าหมาย:** ให้ Purchaser และ User เห็นยอด `QC Reject` และสถานะ `QA-SCL` / ผลตอบกลับจาก Vendor ได้ในที่เดียว
 
 ### Checklist
-- [x] **2E.1** อัปเดตหน้า `/receiving`: เพิ่ม KPI Tile `QC Claim Open` และคอลัมน์ `QC Reject / Net Good Qty` + ลิงก์เปิดฟอร์ม `QC-SCL`
-- [x] **2E.2** อัปเดตหน้า `/orders/detail/:id` (Tab `WH Receiving & Claims`): เพิ่มคอลัมน์ `QC Reject` ในตาราง Line Fulfillment และเพิ่มตารางรายการ `QC-SCL` ของ PO ใบนั้นพร้อมสถานะ Vendor Response
+- [x] **2E.1** อัปเดตหน้า `/receiving`: เพิ่ม KPI Tile `QC Claim Open` และคอลัมน์ `QC Reject / Net Good Qty` + ลิงก์เปิดฟอร์ม `QA-SCL`
+- [x] **2E.2** อัปเดตหน้า `/orders/detail/:id` (Tab `WH Receiving & Claims`): เพิ่มคอลัมน์ `QC Reject` ในตาราง Line Fulfillment และเพิ่มตารางรายการ `QA-SCL` ของ PO ใบนั้นพร้อมสถานะ Vendor Response
 - [x] **2E.3** รัน `npm run build` ผ่านไม่มี error
 
 ---
@@ -265,7 +265,7 @@
 
 - **Repo:** `/Users/onthelock/my/php/src/api` *(Backend — NestJS)*
 - **Dependencies:** Phase 2B, Phase 3A
-- **เป้าหมาย:** สร้าง Backend + Flow Hook ของฟอร์ม `PUR-DBN` ให้ครบวงจรตั้งแต่ Pre-fill จาก `QC-SCL` → Approve → แจ้งบัญชี → ลดยอด PO → Auto-Close PO 100%
+- **เป้าหมาย:** สร้าง Backend + Flow Hook ของฟอร์ม `PUR-DBN` ให้ครบวงจรตั้งแต่ Pre-fill จาก `QA-SCL` → Approve → แจ้งบัญชี → ลดยอด PO → Auto-Close PO 100%
 
 ### Checklist
 - [x] **3B.1 Entities:**
@@ -273,7 +273,7 @@
   - `src/common/Entities/pursys/table/PUR_DEBIT_NOTE_ITEMS.entity.ts`
 - [x] **3B.2 Module `src/pursys/debit-notes/`:**
   - `debit-notes.repository.ts` (extends `BaseRepository` บน `mitsuConnection`)
-  - `debit-notes.service.ts` (สร้าง Draft จาก `QC-SCL`, Validate `DBN_QTY <= REJECT_QTY`, คำนวณ `DBN_AMOUNT` + VAT)
+  - `debit-notes.service.ts` (สร้าง Draft จาก `QA-SCL`, Validate `DBN_QTY <= REJECT_QTY`, คำนวณ `DBN_AMOUNT` + VAT)
   - `pur-dbn-flow-hook.service.ts`:
     - เมื่อ `PUR-DBN` **Final Approved** (`@UseTransaction('mitsuConnection')` + `@UseForceTransaction()`):
       1. เรียก `backend-scm` `/debit-note-adjust` ลด `ORDD_QTY`
@@ -290,11 +290,11 @@
 
 - **Repo:** `/Users/onthelock/my/php/src/form` *(Frontend — Webform)*
 - **Dependencies:** Phase 3B
-- **เป้าหมาย:** สร้างหน้าจอฟอร์ม `PUR-DBN` ให้ Purchaser สร้างจาก `QC-SCL` และส่งอนุมัติถึงแผนกบัญชี (`ACC`)
+- **เป้าหมาย:** สร้างหน้าจอฟอร์ม `PUR-DBN` ให้ Purchaser สร้างจาก `QA-SCL` และส่งอนุมัติถึงแผนกบัญชี (`ACC`)
 
 ### Checklist
 - [x] **3C.1** สร้าง Controller `application/controllers/purform/PUR-DBN/form.php` (pattern เดียวกับ `PUR-VUSR/form.php`)
-- [x] **3C.2** สร้าง Blade Views `application/views/purform/PUR-DBN/` (อ้างอิง `QC-SCL` / `PO` / `Invoice`, ตารางเปรียบเทียบ `Original Qty` → `DBN Qty` → `New PO Qty`, มูลค่าลดหนี้ + VAT, แนบใบลดหนี้จาก Vendor, มุมมองตรวจสอบสำหรับบัญชี `ACC`)
+- [x] **3C.2** สร้าง Blade Views `application/views/purform/PUR-DBN/` (อ้างอิง `QA-SCL` / `PO` / `Invoice`, ตารางเปรียบเทียบ `Original Qty` → `DBN Qty` → `New PO Qty`, มูลค่าลดหนี้ + VAT, แนบใบลดหนี้จาก Vendor, มุมมองตรวจสอบสำหรับบัญชี `ACC`)
 - [x] **3C.3** สร้าง JS scripts สำหรับ Pre-fill จาก `mainCsId`/`sclNo`, Validate `DBN_QTY <= REJECT_QTY`, Submit Flow
 - [x] **3C.4** Build assets ใน `form` (`npm run build`) และทดสอบเปิด/อนุมัติฟอร์มครบ Flow
 
@@ -304,10 +304,10 @@
 
 - **Repo:** `/Users/onthelock/my/php/src/procurement` *(Frontend)*
 - **Dependencies:** Phase 2E, Phase 3B, Phase 3C
-- **เป้าหมาย:** เชื่อมหน้าจอ Procurement ให้ Purchaser กดเปิดฟอร์ม `PUR-DBN` จาก `QC-SCL` ที่ Vendor ตอบเป็น Debit Note ได้ในคลิกเดียว
+- **เป้าหมาย:** เชื่อมหน้าจอ Procurement ให้ Purchaser กดเปิดฟอร์ม `PUR-DBN` จาก `QA-SCL` ที่ Vendor ตอบเป็น Debit Note ได้ในคลิกเดียว
 
 ### Checklist
-- [x] **3D.1** เพิ่มปุ่ม **`Create Debit Note (PUR-DBN)`** ในหน้า PO Detail (Tab `WH Receiving & Claims`) และ Modal Detail ของ `/receiving` (แสดงเฉพาะสิทธิ์ `debit_note:write` เมื่อ `QC-SCL` มีสถานะ `WAITING_DEBIT_NOTE`)
+- [x] **3D.1** เพิ่มปุ่ม **`Create Debit Note (PUR-DBN)`** ในหน้า PO Detail (Tab `WH Receiving & Claims`) และ Modal Detail ของ `/receiving` (แสดงเฉพาะสิทธิ์ `debit_note:write` เมื่อ `QA-SCL` มีสถานะ `WAITING_DEBIT_NOTE`)
 - [x] **3D.2** แสดงเลขที่ `PUR-DBN` + ยอดเดิม/ยอดหลังปรับลด (`Original Qty → Adjusted Qty`) ในตาราง Line Fulfillment ของ PO Detail
 - [x] **3D.3** อัปเดต `assets/config/permissions-policy.json` และรัน `npm run build`
 
@@ -332,8 +332,8 @@
 
 ### Checklist
 - [x] **4B.1 ทดสอบ E2E กรณีปกติ (Direct Product — AS400 `ITH`):** รับบางงวด → PO ค้างเปิด → `ITH` ถูกลบแถวเก่า (จำลอง Purge) → ยอดงวดแรกไม่หาย → รับงวดสุดท้ายครบ 100% → PO Auto-Close
-- [x] **4B.2 ทดสอบ E2E กรณี QC Reject + Replacement:** รับ 100 → `QC-SCL` Reject 10 → `NetGoodQty = 90` (PO ไม่ปิด) → Vendor ตอบ Replacement ใน SCM → WH รับเพิ่ม 10 → `NetGoodQty = 100` → ปิดทั้ง `QC-SCL` และ PO
-- [x] **4B.3 ทดสอบ E2E กรณี QC Reject + Debit Note:** รับ 100 → `QC-SCL` Reject 10 → Vendor ตอบ Debit Note ใน SCM → PUR ออก `PUR-DBN` ลด 10 → Approve + แจ้ง `ACC` → `ORDD_QTY` ลดเหลือ 90 → `NetGoodQty = 90/90 (100%)` → ปิดทั้ง `QC-SCL` และ PO
+- [x] **4B.2 ทดสอบ E2E กรณี QC Reject + Replacement:** รับ 100 → `QA-SCL` Reject 10 → `NetGoodQty = 90` (PO ไม่ปิด) → Vendor ตอบ Replacement ใน SCM → WH รับเพิ่ม 10 → `NetGoodQty = 100` → ปิดทั้ง `QA-SCL` และ PO
+- [x] **4B.3 ทดสอบ E2E กรณี QC Reject + Debit Note:** รับ 100 → `QA-SCL` Reject 10 → Vendor ตอบ Debit Note ใน SCM → PUR ออก `PUR-DBN` ลด 10 → Approve + แจ้ง `ACC` → `ORDD_QTY` ลดเหลือ 90 → `NetGoodQty = 90/90 (100%)` → ปิดทั้ง `QA-SCL` และ PO
 - [x] **4B.4 ทดสอบสิทธิ์ RBAC ทุกกลุ่ม (`admin`, `pur`, `pad`, `acc`, `wh`, `usr`, `viw`):** ยืนยัน `wh`/`usr`/`viw` ไม่เห็นราคา และ `usr` เห็นเฉพาะของแผนกตัวเอง (`DEPT`)
 - [x] **4B.5 ตั้งค่า Cutover & Monitoring:** เปิด Cron Sync `AS400 ITH`, ตั้ง Alert เมื่อ Sync ค้าง > 2 ชม.
 

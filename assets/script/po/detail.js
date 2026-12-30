@@ -403,9 +403,9 @@ function renderReceivingTab(rcvData, order, debitNotes = []) {
 	$("#po-rcv-overall-pct").text(`${overallPct}%`);
 
 	const formBase = (process.env.FORM_URL || "/form").replace(/\/$/, "");
-	$("#btn-po-open-qcscl").attr(
+	$("#btn-po-open-qascl").attr(
 		"href",
-		`${formBase}/qaform/QC-SCL/form/main?ordId=${encodeURIComponent(order?.id || rcvData?.ordId || "")}&poNo=${encodeURIComponent(order?.poNo || rcvData?.poNo || "")}`,
+		`${formBase}/qaform/QA-SCL/form/main?ordId=${encodeURIComponent(order?.id || rcvData?.ordId || "")}&poNo=${encodeURIComponent(order?.poNo || rcvData?.poNo || "")}`,
 	);
 
 	const whLoc = [rcvData?.latestWarehouse, rcvData?.latestLocation]
@@ -519,7 +519,7 @@ function renderReceivingTab(rcvData, order, debitNotes = []) {
 	const $claimsBody = $("#detail-claims-tbody").empty();
 	if (!claims.length) {
 		$claimsBody.append(
-			`<tr><td colspan="8" class="text-center text-mute py-4">No QC-SCL claims recorded for this PO.</td></tr>`,
+			`<tr><td colspan="8" class="text-center text-mute py-4">No QA-SCL claims recorded for this PO.</td></tr>`,
 		);
 	} else {
 		const claimBadge = (st) => {
@@ -541,7 +541,7 @@ function renderReceivingTab(rcvData, order, debitNotes = []) {
 				(sum, i) => sum + Number(i.REJECT_QTY || 0),
 				0,
 			);
-			const claimUrl = `${formBase}/qaform/QC-SCL/form/main?claimId=${encodeURIComponent(c.ID)}`;
+			const claimUrl = `${formBase}/qaform/QA-SCL/form/main?claimId=${encodeURIComponent(c.ID)}`;
 			const dbnCreateUrl = `${formBase}/purform/PUR-DBN/form/main?claimSlipId=${encodeURIComponent(c.ID)}&sclNo=${encodeURIComponent(c.SCL_NO || "")}`;
 			const showCreateDbn =
 				canWriteDbn && c.STATUS === "WAITING_DEBIT_NOTE";
