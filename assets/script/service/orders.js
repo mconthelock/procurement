@@ -39,6 +39,27 @@ export async function getPurchaseOrderAuditLogs(idOrPoNo) {
 	});
 }
 
+export async function getPurchaseOrderReceivings(idOrPoNo) {
+	return fetchUtils({
+		url: `${ORDERS_BASE()}/${encodeURIComponent(idOrPoNo)}/receivings`,
+		method: "GET",
+	});
+}
+
+export async function getPurchaseOrderClaims(ordId) {
+	return fetchUtils({
+		url: `${process.env.APP_API}/pursys/claims/order/${encodeURIComponent(ordId)}`,
+		method: "GET",
+	});
+}
+
+export async function getPurchaseOrderDebitNotes(ordId) {
+	return fetchUtils({
+		url: `${process.env.APP_API}/pursys/debit-notes/order/${encodeURIComponent(ordId)}`,
+		method: "GET",
+	});
+}
+
 export async function getPurchaseOrderEdi(idOrPoNo) {
 	return fetchUtils({
 		url: `${ORDERS_BASE()}/${encodeURIComponent(idOrPoNo)}/export/edi`,

@@ -81,11 +81,13 @@ export const pricingTab = {
 			columns: [
 				{
 					data: "VENDOR_CODE",
+					title: "Vendor Code",
 					className: "font-mono font-bold text-primary",
 					render: (val) => escapeHtml(val || "-"),
 				},
 				{
 					data: null,
+					title: "Quotation",
 					className: "font-mono",
 					render: (_val, _type, row) => {
 						const qt = row.quotationItem?.quotation;
@@ -100,28 +102,33 @@ export const pricingTab = {
 				},
 				{
 					data: "UNIT_CODE",
+					title: "UOM",
 					className: "font-mono",
 					render: (val) => escapeHtml(val || "-"),
 				},
 				{
 					data: "MIN_QUANTITY",
+					title: "Min Qty",
 					className: "text-right font-mono",
 					render: (val) => Number(val || 1).toLocaleString(),
 				},
 				{
 					data: "UNIT_PRICE",
+					title: "Unit Price",
 					className: "text-right font-mono font-bold text-primary",
 					render: (val, _type, row) =>
 						escapeHtml(formatPrice(val, row.CURRENCY_CODE || "Bt.")),
 				},
 				{
 					data: "VALID_FROM",
+					title: "Valid Period",
 					className: "font-mono text-sm",
 					render: (_val, _type, row) =>
 						`${escapeHtml(String(row.VALID_FROM || "").slice(0, 10))} → ${escapeHtml(String(row.VALID_TO || "").slice(0, 10))}`,
 				},
 				{
 					data: "IS_ACTIVE",
+					title: "Status",
 					render: (val) =>
 						val
 							? `<span class="badge badge-sm badge-success font-mono">ACTIVE</span>`
@@ -129,6 +136,7 @@ export const pricingTab = {
 				},
 				{
 					data: "IS_PREFERRED_VENDOR",
+					title: "Preferred Vendor",
 					orderable: false,
 					className: "text-center",
 					render: (val, _type, row) => `
@@ -164,16 +172,19 @@ export const pricingTab = {
 			columns: [
 				{
 					data: "EFFECTIVE_DATE",
+					title: "Effective Date",
 					className: "font-mono",
 					render: (val) => escapeHtml(String(val || "-").slice(0, 10)),
 				},
 				{
 					data: "VENDOR_CODE",
+					title: "Vendor Code",
 					className: "font-mono font-semibold",
 					render: (val) => escapeHtml(val || "-"),
 				},
 				{
 					data: "OLD_PRICE",
+					title: "Old Price",
 					className: "text-right font-mono text-mute",
 					render: (val) =>
 						val === null || val === undefined
@@ -182,25 +193,30 @@ export const pricingTab = {
 				},
 				{
 					data: "NEW_PRICE",
+					title: "New Price",
 					className: "text-right font-mono font-bold text-primary",
 					render: (val) => escapeHtml(formatPrice(val, "")),
 				},
 				{
 					data: "CURRENCY_CODE",
+					title: "Curr.",
 					className: "font-mono",
 					render: (val) => escapeHtml(val || "Bt."),
 				},
 				{
 					data: "CHANGE_REASON",
+					title: "Change Reason",
 					render: (val) => escapeHtml(val || "-"),
 				},
 				{
 					data: "CHANGED_BY",
+					title: "Changed By",
 					className: "font-mono",
 					render: (val) => escapeHtml(val || "-"),
 				},
 				{
 					data: "CHANGED_AT",
+					title: "Changed At",
 					className: "font-mono text-xs text-mute",
 					render: (val) =>
 						val ? escapeHtml(String(val).replace("T", " ").slice(0, 19)) : "-",

@@ -42,6 +42,7 @@ export const quotationsTable = {
 			columns: [
 				{
 					data: "QUOTATION_NO",
+					title: "Quotation No",
 					className: "font-mono font-bold text-primary",
 					render: (val, _type, row) => `
 						<a href="${escapeHtml(appEnv)}/Quotations/detail/${encodeURIComponent(row.ID)}"
@@ -52,6 +53,7 @@ export const quotationsTable = {
 				},
 				{
 					data: "VENDOR_CODE",
+					title: "Vendor",
 					render: (val, _type, row) => {
 						const itemVendors = Array.from(
 							new Set(
@@ -74,11 +76,13 @@ export const quotationsTable = {
 				},
 				{
 					data: "QUOTATION_DATE",
+					title: "Quote Date",
 					className: "font-mono",
 					render: (val) => escapeHtml(String(val || "-").slice(0, 10)),
 				},
 				{
 					data: "VALID_TO",
+					title: "Validity &amp; Countdown",
 					render: (_val, _type, row) =>
 						renderValidityCountdown(
 							row.VALID_FROM,
@@ -88,16 +92,19 @@ export const quotationsTable = {
 				},
 				{
 					data: "items",
+					title: "Items",
 					className: "text-right font-mono",
 					render: (items) =>
 						`<span class="font-mono font-semibold">${Array.isArray(items) ? items.length : 0}</span>`,
 				},
 				{
 					data: "STATUS",
+					title: "Status",
 					render: (val) => renderQuotationStatusBadge(val),
 				},
 				{
 					data: "APPROVED_BY",
+					title: "Approved By",
 					className: "font-mono",
 					render: (val) =>
 						val
@@ -106,6 +113,7 @@ export const quotationsTable = {
 				},
 				{
 					data: null,
+					title: "Actions",
 					orderable: false,
 					className: "text-right",
 					render: (_val, _type, row) => {

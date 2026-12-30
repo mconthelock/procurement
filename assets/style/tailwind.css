@@ -399,9 +399,23 @@
 /* ==========================================================================
    Select2 Corporate Styling (AMEC GWS v1.4 — 0px Radius & text-xs Typography)
    ========================================================================== */
-.select2-container {
+.select2-container,
+.select2-container .select2-selection {
 	--select2-font-size: 0.75rem;
+	--select2-height: 2.5rem;
+	--select2-min-height: 2.5rem;
+}
+
+select.select-sm + .select2-container,
+select.select-sm + .select2-container .select2-selection {
+	--select2-height: 2rem;
+	--select2-min-height: 2rem;
+}
+
+select.h-9\.5 + .select2-container,
+select.h-9\.5 + .select2-container .select2-selection {
 	--select2-height: 2.375rem;
+	--select2-min-height: 2.375rem;
 }
 
 .select2-container--default .select2-selection--single,
@@ -418,8 +432,9 @@
 	outline: none !important;
 }
 
-.select2-container--default .select2-selection--single {
-	height: 2.375rem !important;
+span.select2-container.select2-container--default .select2-selection--single {
+	height: var(--select2-height, 2.5rem) !important;
+	padding: 0 0.75rem !important;
 	font-size: 0.75rem !important;
 	line-height: 1rem !important;
 }

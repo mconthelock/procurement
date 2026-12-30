@@ -10,11 +10,17 @@ import { can, scopeOf, applyPagePolicy } from "../service/permission.js";
 import {
 	getPurchaseOrderDetail,
 	getPurchaseOrderAuditLogs,
+	getPurchaseOrderReceivings,
+	getPurchaseOrderDebitNotes,
 	getPurchaseOrderEdi,
 	revisePurchaseOrder,
 	getPurchaseOrderPdfUrl,
 	getPurchaseOrderAuditCsvUrl,
 } from "../service/index.js";
+import {
+	renderSourceBadge,
+	renderHandoverBadge,
+} from "../receiving/data.js";
 import {
 	STATUS_CONFIG,
 	normalizeOrder,
@@ -342,9 +348,10 @@ async function loadOrderDetail() {
 		throw new Error("Missing Purchase Order ID or Number.");
 	}
 
-	const [detailRes, auditRes] = await Promise.all([
+	const [detailRes, auditRes, receivingRes] = await Promise.all([
 		getPurchaseOrderDetail(idOrPoNo),
 		getPurchaseOrderAuditLogs(idOrPoNo).catch(() => ({ data: [] })),
+		getPurchaseOrderReceivings(idOrPoNo).catch(() => null),
 	]);
 
 	const rawOrder = detailRes?.data || detailRes;
@@ -353,8 +360,291 @@ async function loadOrderDetail() {
 	}
 
 	const normalized = normalizeOrder(rawOrder);
+	const ordIdForDbn = normalized.id || rawOrder.id || receivingRes?.data?.ordId || receivingRes?.ordId;
+	const dbnRes = ordIdForDbn
+		? await getPurchaseOrderDebitNotes(ordIdForDbn).catch(() => [])
+		: [];
+	const debitNotes = Array.isArray(dbnRes?.data)
+		? dbnRes.data
+		: Array.isArray(dbnRes)
+			? dbnRes
+			: [];
+
 	renderOrderDetail(normalized);
 	renderAuditLogs(auditRes?.data || auditRes || []);
+	renderReceivingTab(receivingRes?.data || receivingRes, normalized, debitNotes);
+}
+
+function renderReceivingTab(rcvData, order, debitNotes = []) {
+	const lines = Array.isArray(rcvData?.lines) ? rcvData.lines : [];
+	const txs = Array.isArray(rcvData?.transactions) ? rcvData.transactions : [];
+	const claims = Array.isArray(rcvData?.claims) ? rcvData.claims : [];
+	const openClaimCount = Number(rcvData?.openClaimCount ?? 0);
+	const overallPct = Number(rcvData?.overallProgressPct ?? 0);
+	const canWriteDbn = can("debit_note:write");
+	const canReadPrice = can("po:read_price");
+
+	$("#badge-receiving-pct")
+		.text(`${overallPct}%`)
+		.removeClass("badge-ghost badge-warning badge-success")
+		.addClass(
+			overallPct >= 100
+				? "badge-success"
+				: overallPct > 0
+					? "badge-warning"
+					: "badge-ghost",
+		);
+	$("#badge-count-receiving").text(txs.length);
+	$("#detail-receiving-tx-count").text(txs.length);
+	$("#detail-claims-count").text(claims.length);
+	$("#badge-count-claims")
+		.text(`${openClaimCount} QC`)
+		.toggleClass("hidden", openClaimCount <= 0);
+	$("#po-rcv-overall-pct").text(`${overallPct}%`);
+
+	const formBase = (process.env.FORM_URL || "/form").replace(/\/$/, "");
+	$("#btn-po-open-qcscl").attr(
+		"href",
+		`${formBase}/qaform/QC-SCL/form/main?ordId=${encodeURIComponent(order?.id || rcvData?.ordId || "")}&poNo=${encodeURIComponent(order?.poNo || rcvData?.poNo || "")}`,
+	);
+
+	const whLoc = [rcvData?.latestWarehouse, rcvData?.latestLocation]
+		.filter(Boolean)
+		.join(" / ");
+	$("#po-rcv-wh-loc").text(whLoc || "-");
+
+	const $banner = $("#po-receiving-banner");
+	$banner.removeClass("border-l-primary border-l-info border-l-warning border-l-success");
+	if (overallPct >= 100) {
+		$banner.addClass("border-l-success");
+		$("#po-rcv-banner-title").text("100% RECEIVED — FULFILLMENT COMPLETE");
+		$("#po-rcv-banner-desc").text(
+			`All active lines have been received. Latest handover status: ${rcvData?.latestHandoverStatus || "ARRIVED_AT_WH"}.`,
+		);
+	} else if (txs.length > 0) {
+		const isReady = rcvData?.latestHandoverStatus === "READY_FOR_ISSUE";
+		$banner.addClass(isReady ? "border-l-info" : "border-l-warning");
+		$("#po-rcv-banner-title").text(
+			isReady
+				? "PARTIAL RECEIVED — READY FOR WITHDRAWAL"
+				: "PARTIAL RECEIVED — IN PROGRESS",
+		);
+		$("#po-rcv-banner-desc").text(
+			`Goods arrived at ${whLoc || "warehouse"} (${overallPct}% received). Latest update: ${formatDateTime(rcvData?.latestReceivedAt)}.`,
+		);
+	} else {
+		$banner.addClass("border-l-primary");
+		$("#po-rcv-banner-title").text("AWAITING WAREHOUSE RECEIVING");
+		$("#po-rcv-banner-desc").text(
+			`No receiving transactions recorded for PO ${order?.poNo || "-"} yet.`,
+		);
+	}
+
+	const $linesBody = $("#detail-receiving-lines-tbody").empty();
+	// Map PUR-DBN quantity adjustments by ORDD_ID for Original Qty -> Adjusted Qty display (3D.2)
+	const dbnByOrddId = new Map();
+	debitNotes.forEach((dbn) => {
+		if (!["COMPLETED", "APPROVED"].includes(dbn.STATUS)) return;
+		(dbn.items || []).forEach((it) => {
+			const orddId = Number(it.ORDD_ID);
+			if (!dbnByOrddId.has(orddId)) {
+				dbnByOrddId.set(orddId, {
+					dbnId: dbn.ID,
+					dbnNo: dbn.DBN_NO,
+					originalPoQty: Number(it.ORIGINAL_PO_QTY || 0),
+					newPoQty: Number(it.NEW_PO_QTY || 0),
+					dbnQty: Number(it.DBN_QTY || 0),
+				});
+			}
+		});
+	});
+
+	if (!lines.length) {
+		$linesBody.append(
+			`<tr><td colspan="8" class="text-center text-mute py-4">No PO line items available.</td></tr>`,
+		);
+	} else {
+		lines.forEach((l) => {
+			const pct = Number(l.progressPct ?? 0);
+			const barColor =
+				pct >= 100
+					? "bg-success"
+					: pct > 0
+						? "bg-warning"
+						: "bg-base-300";
+			const rowClass = l.isCancelled
+				? "opacity-50 line-through"
+				: "hover:bg-base-200/60 transition-colors";
+			const unit = escapeHtml(l.unit || "PCS");
+			const openRej = Number(l.openRejectQty || 0);
+			const dbnAdj = dbnByOrddId.get(Number(l.orddId));
+			const orderedCellHtml = dbnAdj
+				? `
+					<div class="font-mono font-bold text-primary">
+						<span class="line-through opacity-60">${dbnAdj.originalPoQty.toLocaleString("en-US")}</span>
+						&rarr; ${Number(l.orderedQty || dbnAdj.newPoQty).toLocaleString("en-US")} ${unit}
+					</div>
+					<a href="${formBase}/purform/PUR-DBN/form/main?debitNoteId=${encodeURIComponent(dbnAdj.dbnId)}" target="_blank"
+						class="badge badge-sm badge-secondary font-mono mt-0.5 hover:underline">
+						${escapeHtml(dbnAdj.dbnNo)}
+					</a>
+				`
+				: `${Number(l.orderedQty || 0).toLocaleString("en-US")} ${unit}`;
+
+			$linesBody.append(`
+				<tr class="${rowClass}">
+					<td class="text-center font-mono font-bold">${String(l.lineNo || 0).padStart(2, "0")}</td>
+					<td>
+						<div class="font-mono font-bold text-secondary">${escapeHtml(l.itemCode || "-")}</div>
+						<div class="text-xs text-mute">${escapeHtml(l.description || "")}</div>
+					</td>
+					<td class="text-right font-mono">${orderedCellHtml}</td>
+					<td class="text-right font-mono text-info">${Number(l.shippedQty || 0).toLocaleString("en-US")} ${unit}</td>
+					<td class="text-right font-mono font-bold text-primary">${Number(l.receivedQty || 0).toLocaleString("en-US")} ${unit}</td>
+					<td class="text-right font-mono ${openRej > 0 ? "text-error font-bold" : "text-mute"}">${openRej > 0 ? `-${openRej.toLocaleString("en-US")} ${unit}` : "-"}</td>
+					<td class="text-right font-mono ${Number(l.remainingQty || 0) > 0 ? "text-warning font-semibold" : "text-success"}">${Number(l.remainingQty || 0).toLocaleString("en-US")} ${unit}</td>
+					<td>
+						<div class="flex items-center gap-2">
+							<div class="w-full h-2.5 bg-base-200 border border-base-300 overflow-hidden">
+								<div class="h-full ${barColor}" style="width: ${Math.min(100, Math.max(0, pct))}%"></div>
+							</div>
+							<span class="font-mono text-xs font-bold w-12 text-right">${pct}%</span>
+						</div>
+					</td>
+				</tr>
+			`);
+		});
+	}
+
+	const $claimsBody = $("#detail-claims-tbody").empty();
+	if (!claims.length) {
+		$claimsBody.append(
+			`<tr><td colspan="8" class="text-center text-mute py-4">No QC-SCL claims recorded for this PO.</td></tr>`,
+		);
+	} else {
+		const claimBadge = (st) => {
+			const map = {
+				DRAFT: "badge-ghost",
+				PENDING_APPROVAL: "badge-warning",
+				ISSUED_TO_VENDOR: "badge-info",
+				WAITING_REPLACEMENT: "badge-warning",
+				WAITING_DEBIT_NOTE: "badge-secondary",
+				CLOSED_BY_REPLACEMENT: "badge-success",
+				CLOSED_BY_DEBIT_NOTE: "badge-success",
+				REJECTED: "badge-error",
+				CANCELLED: "badge-error",
+			};
+			return `<span class="badge badge-sm ${map[st] || "badge-outline"} font-mono">${escapeHtml(st || "-")}</span>`;
+		};
+		claims.forEach((c) => {
+			const totalRej = (c.items || []).reduce(
+				(sum, i) => sum + Number(i.REJECT_QTY || 0),
+				0,
+			);
+			const claimUrl = `${formBase}/qaform/QC-SCL/form/main?claimId=${encodeURIComponent(c.ID)}`;
+			const dbnCreateUrl = `${formBase}/purform/PUR-DBN/form/main?claimSlipId=${encodeURIComponent(c.ID)}&sclNo=${encodeURIComponent(c.SCL_NO || "")}`;
+			const showCreateDbn =
+				canWriteDbn && c.STATUS === "WAITING_DEBIT_NOTE";
+			$claimsBody.append(`
+				<tr class="hover:bg-base-200/60 transition-colors">
+					<td class="font-mono font-bold text-primary">${escapeHtml(c.SCL_NO || "-")}</td>
+					<td class="font-mono">${escapeHtml(c.MAIN_CSNUM || "-")}</td>
+					<td>${claimBadge(c.STATUS)}</td>
+					<td class="font-mono">${escapeHtml(c.VENDOR_STATUS || "Pending")}</td>
+					<td class="font-mono font-semibold">${escapeHtml(c.RESOLUTION_TYPE || "-")}</td>
+					<td class="font-mono">${c.REPLACEMENT_DUE_DATE ? escapeHtml(formatDateTime(c.REPLACEMENT_DUE_DATE)) : "-"}</td>
+					<td class="text-right font-mono font-bold text-error">${totalRej.toLocaleString("en-US")}</td>
+					<td class="text-center">
+						<div class="flex flex-wrap items-center justify-center gap-1.5">
+							<a href="${claimUrl}" target="_blank" class="btn btn-sm btn-outline border-base-300 text-primary">
+								Open
+							</a>
+							${
+								showCreateDbn
+									? `<a href="${dbnCreateUrl}" target="_blank" class="btn btn-sm btn-secondary debit-note-write-only gap-1">
+											<span class="material-symbols-outlined text-[16px]">request_quote</span>
+											<span>Create Debit Note (PUR-DBN)</span>
+										</a>`
+									: ""
+							}
+						</div>
+					</td>
+				</tr>
+			`);
+		});
+	}
+
+	// Render PUR-DBN History (3D.2)
+	$("#detail-dbns-count").text(debitNotes.length);
+	const $dbnsBody = $("#detail-dbns-tbody").empty();
+	if (!debitNotes.length) {
+		$dbnsBody.append(
+			`<tr><td colspan="8" class="text-center text-mute py-4">No Debit Notes (PUR-DBN) recorded for this PO.</td></tr>`,
+		);
+	} else {
+		const dbnStatusBadge = (st) => {
+			const map = {
+				DRAFT: "badge-ghost",
+				PENDING_APPROVAL: "badge-warning",
+				APPROVED: "badge-info",
+				COMPLETED: "badge-success",
+				REJECTED: "badge-error",
+				CANCELLED: "badge-error",
+				SYNC_FAILED: "badge-error",
+			};
+			return `<span class="badge badge-sm ${map[st] || "badge-outline"} font-mono">${escapeHtml(st || "-")}</span>`;
+		};
+		debitNotes.forEach((d) => {
+			const totalReduced = (d.items || []).reduce(
+				(sum, i) => sum + Number(i.DBN_QTY || 0),
+				0,
+			);
+			const dbnUrl = `${formBase}/purform/PUR-DBN/form/main?debitNoteId=${encodeURIComponent(d.ID)}`;
+			$dbnsBody.append(`
+				<tr class="hover:bg-base-200/60 transition-colors">
+					<td class="font-mono font-bold text-primary">${escapeHtml(d.DBN_NO || "-")}</td>
+					<td class="font-mono">${escapeHtml(d.SCL_NO || "-")}</td>
+					<td>${dbnStatusBadge(d.STATUS)}</td>
+					<td class="text-right font-mono font-bold text-secondary">-${totalReduced.toLocaleString("en-US")}</td>
+					<td class="po-price-only text-right font-mono font-bold text-primary">${canReadPrice ? escapeHtml(formatCurrency(d.TOTAL_AMOUNT, d.CURRENCY || order?.currency || "THB")) : ""}</td>
+					<td class="font-mono">${d.PO_ADJUSTED_AT ? escapeHtml(formatDateTime(d.PO_ADJUSTED_AT)) : "-"}</td>
+					<td class="font-mono">${d.ACC_NOTIFIED_AT ? escapeHtml(formatDateTime(d.ACC_NOTIFIED_AT)) : "-"}</td>
+					<td class="text-center">
+						<a href="${dbnUrl}" target="_blank" class="btn btn-sm btn-outline border-base-300 text-primary">
+							Open
+						</a>
+					</td>
+				</tr>
+			`);
+		});
+	}
+
+	const $txBody = $("#detail-receiving-tx-tbody").empty();
+	if (!txs.length) {
+		$txBody.append(
+			`<tr><td colspan="7" class="text-center text-mute py-4">No receiving transactions recorded yet.</td></tr>`,
+		);
+	} else {
+		txs.forEach((tx) => {
+			const qtyNum = Number(tx.QTY ?? 0);
+			const qtyCls = qtyNum < 0 ? "text-error" : "text-primary";
+			const wh = [tx.WAREHOUSE_CODE || "-", tx.LOCATION_CODE || ""]
+				.filter(Boolean)
+				.join(" / ");
+
+			$txBody.append(`
+				<tr class="hover:bg-base-200/60 transition-colors">
+					<td class="font-mono text-nowrap">${escapeHtml(formatDateTime(tx.RECEIVED_AT))}</td>
+					<td>${renderSourceBadge(tx.SOURCE_SYSTEM)}</td>
+					<td class="font-mono">${tx.PO_LINE_NO ? `L${tx.PO_LINE_NO} • ` : ""}${escapeHtml(tx.ITEM_CODE || "-")}</td>
+					<td class="font-mono">${escapeHtml(tx.INVOICE_NO || tx.DOC_NO || "-")}</td>
+					<td class="text-right font-mono font-bold ${qtyCls}">${qtyNum.toLocaleString("en-US")} ${escapeHtml(tx.UNIT || "")}</td>
+					<td class="font-mono">${escapeHtml(wh)}</td>
+					<td>${renderHandoverBadge(tx.HANDOVER_STATUS)}</td>
+				</tr>
+			`);
+		});
+	}
 }
 
 // Event Delegation

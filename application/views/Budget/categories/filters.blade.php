@@ -22,7 +22,7 @@
         </div>
 
         {{-- Show Inactive Toggle --}}
-        <div class="md:col-span-2 flex items-center h-9">
+        <div class="md:col-span-2 flex items-center h-8">
             <label class="label cursor-pointer gap-2 p-0">
                 <input type="checkbox" id="cat-show-inactive" class="checkbox checkbox-sm checkbox-primary" />
                 <span class="text-sm font-semibold text-primary">Show Inactive</span>

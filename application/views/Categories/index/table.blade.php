@@ -1,5 +1,5 @@
 <section class="lg:col-span-8 bg-base-100 shadow-sm border border-base-300 flex flex-col overflow-hidden">
-    <div class="px-space-md py-3 bg-base-200 border-b border-base-300 flex flex-wrap items-center justify-between gap-2">
+    {{-- <div class="px-space-md py-3 bg-base-200 border-b border-base-300 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
             <span class="material-symbols-outlined text-[20px] text-primary">table_rows</span>
             <h2 class="text-base font-bold text-primary uppercase">Category Directory</h2>
@@ -11,7 +11,7 @@
                 <input type="text" id="category-table-search" class="grow text-sm" placeholder="Search category..." />
             </label>
         </div>
-    </div>
+    </div> --}}
 
     <div class="tableArea relative">
         <table id="categories-table" class="table table-sm w-full border-collapse text-left">

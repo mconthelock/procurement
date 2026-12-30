@@ -36,12 +36,21 @@
                     <span>Revision &amp; Audit Trail</span>
                     <span id="badge-count-history" class="badge badge-xs badge-ghost font-mono">0</span>
                 </button>
+                <button type="button" role="tab" aria-selected="false" data-tab="tab-receiving"
+                    class="po-detail-tab shrink-0 flex items-center gap-2 px-space-md py-space-sm text-sm font-semibold text-mute border-b-2 border-transparent text-nowrap cursor-pointer hover:text-primary transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">warehouse</span>
+                    <span>WH Receiving &amp; Claims</span>
+                    <span id="badge-receiving-pct" class="badge badge-sm badge-ghost font-mono">0%</span>
+                    <span id="badge-count-receiving" class="badge badge-sm badge-primary font-mono">0</span>
+                    <span id="badge-count-claims" class="badge badge-sm badge-error text-white font-mono hidden">0</span>
+                </button>
             </div>
 
             {{-- Tab Panels --}}
             @include('po/detail/tab-items')
             @include('po/detail/tab-delivery')
             @include('po/detail/tab-history')
+            @include('po/detail/tab-receiving')
 
             {{-- Footer Action Strip --}}
             <div

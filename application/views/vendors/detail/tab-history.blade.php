@@ -44,11 +44,11 @@
             </div>
 
             <div class="lg:col-span-4 flex items-center justify-end gap-space-sm">
-                <button type="button" id="historyFilterReset" class="btn btn-sm btn-primary gap-1">
+                <button type="button" id="historyFilterReset" class="btn btn-sm h-9.5 btn-primary gap-1">
                     <span class="material-symbols-outlined text-[18px]">restart_alt</span>
                     <span>Reset</span>
                 </button>
-                <button type="button" id="btn-export-history" class="btn btn-sm btn-outline bg-white gap-1">
+                <button type="button" id="btn-export-history" class="btn btn-sm h-9.5 btn-outline bg-white gap-1">
                     <span class="material-symbols-outlined text-[18px]">download</span>
                     <span>Export Audit Log</span>
                 </button>

@@ -46,6 +46,7 @@ export const attributesTable = {
 			columns: [
 				{
 					data: "NAME",
+					title: "Attribute Name",
 					render: (val, _type, row) => {
 						const inheritedTag = row.IS_INHERITED
 							? `<span class="badge badge-sm badge-warning font-mono ml-2">Inherited</span>`
@@ -55,10 +56,12 @@ export const attributesTable = {
 				},
 				{
 					data: "DATA_TYPE",
+					title: "Data Type",
 					render: (val) => renderDataTypeBadge(val),
 				},
 				{
 					data: "IS_REQUIRED",
+					title: "Required",
 					render: (val) =>
 						val
 							? `<span class="badge badge-sm badge-error font-mono">Required</span>`
@@ -66,10 +69,12 @@ export const attributesTable = {
 				},
 				{
 					data: "OPTION_SOURCE",
+					title: "Option Source",
 					render: (val) => renderOptionSourceBadge(val),
 				},
 				{
 					data: null,
+					title: "Options / Function",
 					orderable: false,
 					render: (_val, _type, row) => {
 						if (row.OPTION_SOURCE === "fixed") {
@@ -98,6 +103,7 @@ export const attributesTable = {
 				},
 				{
 					data: "SOURCE_CATEGORY_NAME",
+					title: "Source Category",
 					render: (val, _type, row) => {
 						const label = val || `#${row.CATEGORY_ID}`;
 						return row.IS_INHERITED
@@ -107,6 +113,7 @@ export const attributesTable = {
 				},
 				{
 					data: null,
+					title: "Actions",
 					orderable: false,
 					className: "text-right",
 					render: (_val, _type, row) => {

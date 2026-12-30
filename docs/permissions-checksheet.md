@@ -24,7 +24,7 @@
 
 ---
 
-## 2. Check Sheet แยกตามโมดูล (9 โมดูลจริงในระบบ)
+## 2. Check Sheet แยกตามโมดูล (10 โมดูลจริงในระบบ)
 
 ### 2.1 Vendors (`menuTitle`: `nav-vendors`, `nav-vendors-users`) — ✅ ทำแล้ว (Index & Detail)
 
@@ -150,6 +150,22 @@
 
 ---
 
+### 2.9 WH Receiving & Debit Note (`menuTitle`: `nav-receiving`) — ✅ ตั้งค่า RBAC แล้ว (Phase 0)
+
+> **กติกาหลัก (Confirmed — อ้างอิง `docs/wh-receiving-roadmap.md`):**
+> - **การดูสรุปการรับสินค้า (`receiving:read`):** `admin`, `pur`, `pad`, `acc`, `wh` เห็นทั้งหมด (`ALL`), ส่วน `usr`, `viw` เห็นเฉพาะของแผนกตัวเอง (`DEPT` — กรองจาก `PO_RECEIVING_TRANSACTIONS.DEPT_CODE`)
+> - **การซ่อนราคา:** กลุ่ม `wh`, `usr`, `viw` ไม่เห็นราคา/มูลค่า PO (คุมด้วย `.po-price-only` และสิทธิ์ `po:read_price`)
+> - **การสั่ง Sync AS400 (`receiving:sync`):** เฉพาะ `admin`, `pur`, `pad`, `wh` กดปุ่ม `Sync AS400 (ITH)` แบบ On-Demand ได้
+> - **การสร้างใบลดหนี้ (`debit_note:write`):** เฉพาะ `admin`, `pur`, `pad` สร้างฟอร์ม `PUR-DBN` จาก `QC-SCL` ที่ Vendor ตอบเป็น Debit Note ได้
+
+| สถานะ | `PERM_KEY` | ความหมาย / สิ่งที่ควบคุม | ประเภทการคุม | `DATA_SCOPE` | กลุ่มที่ควรได้ |
+| :---: | :--- | :--- | :--- | :---: | :--- |
+| ✅ | `receiving:read` | ดูสรุปการรับสินค้า WH Receiving (`/receiving`) และประวัติการรับของ PO (กรองตาม `DEPT_CODE` สำหรับ `DEPT`) | JS + API | `ALL` (`admin/pur/pad/acc/wh`) / `DEPT` (`usr/viw`) | `admin`, `pur`, `pad`, `acc`, `wh`, `usr`, `viw` |
+| ✅ | `receiving:sync` | สั่ง Sync ข้อมูลการรับสินค้าจาก AS400 (`AMECMFG.ITH`) แบบ On-Demand | Policy + JS + API | `ALL` | `admin`, `pur`, `pad`, `wh` |
+| ✅ | `debit_note:write` | สร้างและส่งอนุมัติใบลดหนี้ `PUR-DBN` จากรายการ `QC-SCL` (`WAITING_DEBIT_NOTE`) | Policy + JS + API | `ALL` | `admin`, `pur`, `pad` |
+
+---
+
 ## 3. ตาราง Matrix สรุปสำหรับติ๊กใน `itadmin` (Group Permissions)
 
 เปิดเทียบตารางนี้ตอนติ๊กใน `/apps/amecweb/permissions/:id` แท็บ **Group Permissions** ได้เลย:
@@ -190,6 +206,10 @@
 | `budget:cycle_manage` | ALL | — | — | — | — | — | — | — |
 | `budget:rule_manage` | ALL | — | — | — | — | — | — | — |
 | `budget:gl_map` | ALL | — | — | ALL | — | — | — | — |
+| **WH Receiving & Debit Note** | | | | | | | | |
+| `receiving:read` | ALL | ALL | ALL | ALL | — | ALL | DEPT | DEPT |
+| `receiving:sync` | ALL | ALL | ALL | — | — | ALL | — | — |
+| `debit_note:write` | ALL | ALL | ALL | — | — | — | — | — |
 
 ---
 

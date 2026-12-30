@@ -114,6 +114,7 @@ export const productsTable = {
 			columns: [
 				{
 					data: "SKU",
+					title: "SKU",
 					className: "font-mono font-bold text-primary",
 					render: (val, _type, row) => `
 						<a href="${escapeHtml(appEnv)}/Products/detail/${encodeURIComponent(row.ID)}"
@@ -124,6 +125,7 @@ export const productsTable = {
 				},
 				{
 					data: "NAME",
+					title: "Product Name",
 					render: (val, _type, row) => `
 						<div class="flex flex-col">
 							<span class="font-semibold text-primary">${escapeHtml(val)}</span>
@@ -133,6 +135,7 @@ export const productsTable = {
 				},
 				{
 					data: "CATEGORY_ID",
+					title: "Category",
 					render: (val, _type, row) => {
 						const path =
 							self.categoryPathMap.get(Number(val)) ||
@@ -143,19 +146,23 @@ export const productsTable = {
 				},
 				{
 					data: "UNIT_CODE",
+					title: "UOM",
 					className: "font-mono",
 					render: (val) => escapeHtml(val || "Pce"),
 				},
 				{
 					data: "PRODUCT_TYPE",
+					title: "Type",
 					render: (val) => renderProductTypeBadge(val),
 				},
 				{
 					data: "STATUS",
+					title: "Status",
 					render: (val) => renderProductStatusBadge(val),
 				},
 				{
 					data: "DEFAULT_VENDOR_CODE",
+					title: "Default Vendor",
 					className: "font-mono",
 					render: (val) =>
 						val
@@ -164,12 +171,14 @@ export const productsTable = {
 				},
 				{
 					data: "LAST_PURCHASE_PRICE",
+					title: "Last Price",
 					className: "text-right font-mono",
 					render: (val, _type, row) =>
 						`<span class="font-mono font-semibold text-primary">${escapeHtml(formatPrice(val, row.LAST_PURCHASE_CURRENCY || "Bt."))}</span>`,
 				},
 				{
 					data: null,
+					title: "Actions",
 					orderable: false,
 					className: "text-right",
 					render: (_val, _type, row) => {

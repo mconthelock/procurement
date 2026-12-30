@@ -53,11 +53,13 @@ async function renderDirectoryTable(rows) {
 		columns: [
 			{
 				data: "CATEGORY_ID",
+				title: "ID",
 				className: "font-mono font-bold text-primary",
 				render: (val) => `#${escapeHtml(val)}`,
 			},
 			{
 				data: "CATEGORY_NAME",
+				title: "Category Name &amp; Hierarchy Path",
 				render: (val, _type, row) => `
 					<div class="flex flex-col">
 						<a href="${escapeHtml(appEnv)}/Categories/detail/${encodeURIComponent(row.CATEGORY_ID)}"
@@ -70,6 +72,7 @@ async function renderDirectoryTable(rows) {
 			},
 			{
 				data: "PARENT_NAME",
+				title: "Parent Category",
 				render: (val) =>
 					val && val !== "-"
 						? `<span class="text-sm text-secondary">${escapeHtml(val)}</span>`
@@ -77,17 +80,20 @@ async function renderDirectoryTable(rows) {
 			},
 			{
 				data: "EFFECTIVE_OWNERS",
+				title: "Owners",
 				orderable: false,
 				render: (_val, _type, row) =>
 					`<div class="flex flex-wrap gap-1">${renderOwnersBadges(row.OWNERS, row.EFFECTIVE_OWNERS)}</div>`,
 			},
 			{
 				data: "CHILDREN_COUNT",
+				title: "Children",
 				className: "text-right font-mono",
 				render: (val) => `<span class="font-mono font-semibold">${Number(val || 0)}</span>`,
 			},
 			{
 				data: null,
+				title: "Actions",
 				orderable: false,
 				className: "text-right",
 				render: (_val, _type, row) => {

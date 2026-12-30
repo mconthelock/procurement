@@ -61,12 +61,19 @@
       ".po-write-only": ["po:write"],
       ".po-report-only": ["po:report"],
       ".po-create-pr-only": ["pr:write"],
+      ".debit-note-write-only": ["debit_note:write"],
       "#export-po-list": ["po:report"]
     },
     "nav-orders-report": {
       ".po-price-only": ["po:read_price"],
       "#export-report-csv": ["po:report"],
       "#print-report-btn": ["po:report"]
+    },
+    "nav-receiving": {
+      ".receiving-sync-only": ["receiving:sync"],
+      "#btn-sync-as400": ["receiving:sync"],
+      ".debit-note-write-only": ["debit_note:write"],
+      ".po-price-only": ["po:read_price"]
     },
     "item-master": {
       "#import-excel": ["item_master:write"],
